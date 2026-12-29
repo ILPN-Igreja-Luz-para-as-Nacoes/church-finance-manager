@@ -1,0 +1,69 @@
+import { headerFor, type Backend } from './repo';
+import { SCHEMA, type Tab } from './types';
+
+export type Request = (options: { url: string; method?: 'GET' | 'POST' | 'PUT'; data?: unknown }) => Promise<{ data: any }>;
+
+export class SheetsBackend implements Backend {
+  private ready: Promise<void> | null = null;
+  private base: string;
+
+  constructor(spreadsheetId: string, private request: Request) {
+    this.base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}`;
+  }
+
+  /** Creates missing tabs and headers. Other tabs in the spreadsheet are never touched. */
+  private ensure(): Promise<void> {
+    this.ready ??= this.setup().catch((error) => {
+      this.ready = null;
+      throw error;
+    });
+    return this.ready;
+  }
+
+  private async setup() {
+    const { data } = await this.request({ url: `${this.base}?fields=sheets.properties.title` });
+    const existing = new Set<string>((data.sheets ?? []).map((s: any) => s.properties.title));
+    const tabs = Object.keys(SCHEMA) as Tab[];
+    const missing = tabs.filter((t) => !existing.has(t));
+    if (missing.length) {
+      await this.request({
+        url: `${this.base}:batchUpdate`,
+        method: 'POST',
+        data: { requests: missing.map((title) => ({ addSheet: { properties: { title } } })) },
+      });
+    }
+    for (const tab of tabs) {
+      const first = await this.request({ url: `${this.base}/values/${tab}!1:1` });
+      if (!first.data.values?.length) await this.put(tab, 1, headerFor(tab));
+    }
+  }
+
+  private async put(tab: Tab, rowNumber: number, cells: string[]) {
+    // RAW: user input is stored as text and can never run as a formula.
+    await this.request({
+      url: `${this.base}/values/${tab}!A${rowNumber}?valueInputOption=RAW`,
+      method: 'PUT',
+      data: { values: [cells] },
+    });
+  }
+
+  async read(tab: Tab) {
+    await this.ensure();
+    const { data } = await this.request({ url: `${this.base}/values/${tab}?valueRenderOption=UNFORMATTED_VALUE` });
+    return (data.values ?? []) as string[][];
+  }
+
+  async append(tab: Tab, cells: string[]) {
+    await this.ensure();
+    await this.request({
+      url: `${this.base}/values/${tab}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+      method: 'POST',
+      data: { values: [cells] },
+    });
+  }
+
+  async write(tab: Tab, rowNumber: number, cells: string[]) {
+    await this.ensure();
+    await this.put(tab, rowNumber, cells);
+  }
+}

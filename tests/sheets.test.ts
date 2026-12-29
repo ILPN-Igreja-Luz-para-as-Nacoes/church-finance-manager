@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { Repo } from '../server/repo';
+import { SheetsBackend, type Request } from '../server/sheets';
+
+/** A tiny stand-in for the Google Sheets values API. */
+function fakeSheets() {
+  const tabs: Record<string, string[][]> = { Sheet1: [['keep me']] };
+  const writes: string[] = [];
+  const request: Request = async ({ url, method = 'GET', data }) => {
+    const path = decodeURIComponent(url.split('/spreadsheets/sheet')[1]);
+    if (path.startsWith('?fields')) return { data: { sheets: Object.keys(tabs).map((title) => ({ properties: { title } })) } };
+    if (path === ':batchUpdate') {
+      for (const r of (data as any).requests) tabs[r.addSheet.properties.title] = [];
+      return { data: {} };
+    }
+    const [, range, query = ''] = path.match(/^\/values\/([^?]+)\??(.*)$/)!;
+    const [tab, cell] = range.split('!');
+    if (method === 'GET') return { data: { values: cell === '1:1' ? tabs[tab].slice(0, 1) : tabs[tab] } };
+    writes.push(query);
+    const [row] = (data as any).values;
+    if (range.endsWith(':append')) tabs[tab].push(row);
+    else tabs[tab][Number(cell.slice(1)) - 1] = row;
+    return { data: {} };
+  };
+  return { tabs, writes, request };
+}
+
+describe('Sheets storage', () => {
+  it('creates tabs, stores raw values and leaves other tabs alone', async () => {
+    const sheet = fakeSheets();
+    const repo = new Repo(new SheetsBackend('sheet', sheet.request));
+    const row = await repo.insert('Campuses', { shortName: '=1+1', name: 'A', color: '#000000', currency: 'BRL' }, 'u1');
+    await repo.update('Campuses', row.id, { name: 'B' }, 1, 'u1');
+    expect((await repo.list('Campuses'))[0]).toMatchObject({ shortName: '=1+1', name: 'B', version: '2' });
+    await repo.remove('Campuses', row.id, 2, 'u1');
+    expect(await repo.list('Campuses')).toEqual([]);
+    expect(sheet.tabs.Sheet1).toEqual([['keep me']]);
+    expect(sheet.writes.every((q) => q.includes('valueInputOption=RAW'))).toBe(true);
+  });
+});
