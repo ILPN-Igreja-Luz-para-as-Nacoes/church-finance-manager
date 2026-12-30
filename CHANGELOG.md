@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0 - 2026-12-29
+Phase 2: ministries, categories, events and records.
+
+### Added
+- Ministries per campus.
+- Income and expense categories, with one level of sub-category ("Parent > Child").
+- Events per campus, owned by a ministry or church-wide, marked "Unplanned" when added during their own year.
+- Income and expense records with filters and totals per currency; refunds set the final amount.
+- "Refunded to" and notes are never sent to the Public role.
+
+### Changed
+- Ministry Leader is now assigned per ministry. Existing leaders must be assigned again.
+- A campus currency is locked once it has records.
+- The spreadsheet gets the new tabs automatically.
+
 ## 0.1.0 - 2026-12-29
 Phase 1: foundation.
 

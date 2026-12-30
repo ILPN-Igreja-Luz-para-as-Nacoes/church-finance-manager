@@ -13,6 +13,10 @@ function fakeSheets() {
       for (const r of (data as any).requests) tabs[r.addSheet.properties.title] = [];
       return { data: {} };
     }
+    if (path.startsWith('/values:batchGet')) {
+      const names = [...path.matchAll(/ranges=(\w+)!1:1/g)].map((m) => m[1]);
+      return { data: { valueRanges: names.map((n) => ({ values: tabs[n].slice(0, 1) })) } };
+    }
     const [, range, query = ''] = path.match(/^\/values\/([^?]+)\??(.*)$/)!;
     const [tab, cell] = range.split('!');
     if (method === 'GET') return { data: { values: cell === '1:1' ? tabs[tab].slice(0, 1) : tabs[tab] } };

@@ -29,6 +29,7 @@ export default createApi({
     contactEmail: env('CFM_CONTACT_EMAIL'),
     sessionSecret: env('CFM_SESSION_SECRET'),
     bootstrapAdmin: env('CFM_BOOTSTRAP_ADMIN'),
+    timeZone: env('CFM_TIMEZONE') || 'America/Toronto',
   },
   repo,
   verifyGoogle: async (credential) => {

@@ -4,6 +4,7 @@ export const ROLES: Role[] = ['editor', 'auditor', 'board', 'ministry', 'public'
 export interface Assignment {
   campusId: string;
   role: Role;
+  ministryId?: string;
 }
 export interface Me {
   id: string;
@@ -42,4 +43,37 @@ export async function api<T = unknown>(path: string, method = 'GET', body?: unkn
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) throw new RequestError(data?.error ?? 'server_error');
   return data as T;
+}
+
+export interface Item {
+  id: string;
+  version: string;
+}
+export interface Ministry extends Item {
+  campusId: string;
+  name: string;
+}
+export interface Category extends Item {
+  name: string;
+}
+export interface Event extends Item {
+  campusId: string;
+  ministryId: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  unplanned: boolean;
+}
+/** Income and expense records. note and refundedTo are never sent to the Public role. */
+export interface MoneyRecord extends Item {
+  campusId: string;
+  categoryId: string;
+  eventId: string;
+  date: string;
+  note?: string;
+  amount?: string;
+  billAmount?: string;
+  refundedAmount?: string;
+  refundedTo?: string;
+  finalAmount?: string;
 }

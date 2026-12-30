@@ -1,6 +1,9 @@
+import type { Actor, Assignment } from './access';
+import { handle, RESOURCES } from './finance';
 import type { Repo } from './repo';
 import { cookie, createToken, MAX_AGE, readToken } from './session';
-import { ApiError, ROLES, type Role, type Row } from './types';
+import { ApiError, ROLES, type Role, type Row, type Tab } from './types';
+import { fail, text, version } from './validate';
 
 export interface Deps {
   settings: {
@@ -10,22 +13,10 @@ export interface Deps {
     contactEmail: string;
     sessionSecret: string;
     bootstrapAdmin: string;
+    timeZone: string;
   };
   repo: () => Repo;
   verifyGoogle: (credential: string) => Promise<{ email: string; name: string; emailVerified: boolean }>;
-}
-
-interface Assignment {
-  campusId: string;
-  role: Role;
-}
-
-interface Actor {
-  id: string;
-  email: string;
-  name: string;
-  isAdmin: boolean;
-  roles: Assignment[];
 }
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -34,22 +25,18 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers },
   });
 
-const fail = (status: number, code: string): never => {
-  throw new ApiError(status, code);
-};
-
-function text(value: unknown, max = 100): string {
-  const out = typeof value === 'string' ? value.trim() : '';
-  return out && out.length <= max ? out : fail(400, 'invalid');
-}
-
 function email(value: unknown): string {
   const out = text(value, 254).toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out) ? out : fail(400, 'invalid_email');
 }
 
 const flag = (value: unknown): string => (typeof value === 'boolean' ? String(value) : fail(400, 'invalid'));
-const version = (value: unknown): number => (Number.isInteger(value) ? (value as number) : fail(400, 'invalid'));
+
+const toAssignment = (r: Row): Assignment => ({
+  campusId: r.campusId,
+  role: r.role as Role,
+  ...(r.ministryId ? { ministryId: r.ministryId } : {}),
+});
 
 export function createApi({ settings, repo, verifyGoogle }: Deps) {
   const secret = () => (settings.sessionSecret.length >= 32 ? settings.sessionSecret : fail(500, 'not_configured'));
@@ -57,7 +44,7 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
   async function rolesOf(userId: string): Promise<(Assignment & { id: string })[]> {
     return (await repo().list('UserRoles'))
       .filter((r) => r.userId === userId)
-      .map((r) => ({ id: r.id, campusId: r.campusId, role: r.role as Role }));
+      .map((r) => ({ id: r.id, ...toAssignment(r) }));
   }
 
   async function findUser(address: string) {
@@ -65,7 +52,7 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
   }
 
   async function toActor(user: Row): Promise<Actor> {
-    const roles = (await rolesOf(user.id)).map(({ campusId, role }) => ({ campusId, role }));
+    const roles = (await rolesOf(user.id)).map(({ id, ...assignment }) => assignment);
     return { id: user.id, email: user.email, name: user.name, isAdmin: user.isAdmin === 'true', roles };
   }
 
@@ -129,6 +116,11 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
     return json({ user: actor }, 200, { 'Set-Cookie': cookie(createToken(address, key), MAX_AGE) });
   }
 
+  async function usedBy(campusId: string, tabs: Tab[]) {
+    for (const tab of tabs) if ((await repo().list(tab)).some((r) => r.campusId === campusId)) return true;
+    return false;
+  }
+
   async function campusValues(body: any, id?: string): Promise<Row> {
     const values = {
       shortName: text(body.shortName, 12),
@@ -142,6 +134,10 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
       (c) => c.id !== id && c.shortName.toLowerCase() === values.shortName.toLowerCase(),
     );
     if (duplicate) fail(409, 'duplicate');
+    const current = id ? (await repo().list('Campuses')).find((c) => c.id === id) : undefined;
+    if (current && current.currency !== values.currency && (await usedBy(id!, ['IncomeRecords', 'ExpenseRecords']))) {
+      fail(409, 'currency_locked');
+    }
     return values;
   }
 
@@ -164,7 +160,7 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
       return json({ campus: row });
     }
     if (req.method === 'DELETE') {
-      if ((await repo().list('UserRoles')).some((r) => r.campusId === id)) fail(409, 'in_use');
+      if (await usedBy(before.id, ['UserRoles', 'Ministries', 'Events', 'IncomeRecords', 'ExpenseRecords'])) fail(409, 'in_use');
       await repo().remove('Campuses', before.id, version(Number(url.searchParams.get('version'))), actor.id);
       await audit(actor, 'delete', 'Campus', before.id, before, null);
       return json({ ok: true });
@@ -172,25 +168,32 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
     return fail(405, 'method_not_allowed');
   }
 
+  const keyOf = (a: Assignment) => `${a.campusId}:${a.role}:${a.ministryId ?? ''}`;
+
   async function assignments(value: unknown): Promise<Assignment[]> {
     if (!Array.isArray(value)) fail(400, 'invalid');
     const known = new Set((await repo().list('Campuses')).map((c) => c.id));
+    const ministries = await repo().list('Ministries');
     const unique = new Map<string, Assignment>();
     for (const item of value as any[]) {
       if (!known.has(item?.campusId) || !ROLES.includes(item?.role)) fail(400, 'invalid');
-      unique.set(`${item.campusId}:${item.role}`, { campusId: item.campusId, role: item.role });
+      const next: Assignment = { campusId: item.campusId, role: item.role };
+      if (next.role === 'ministry') {
+        const ministry = ministries.find((m) => m.id === item.ministryId && m.campusId === next.campusId);
+        next.ministryId = ministry?.id ?? fail(400, 'ministry_required');
+      }
+      unique.set(keyOf(next), next);
     }
     return [...unique.values()];
   }
 
   async function replaceRoles(userId: string, next: Assignment[], actor: Actor) {
     const current = await rolesOf(userId);
-    const same = (a: Assignment, b: Assignment) => a.campusId === b.campusId && a.role === b.role;
-    for (const old of current.filter((c) => !next.some((n) => same(c, n)))) {
+    for (const old of current.filter((c) => !next.some((n) => keyOf(c) === keyOf(n)))) {
       await repo().remove('UserRoles', old.id, null, actor.id);
     }
-    for (const added of next.filter((n) => !current.some((c) => same(c, n)))) {
-      await repo().insert('UserRoles', { userId, ...added, ministryId: '' }, actor.id);
+    for (const added of next.filter((n) => !current.some((c) => keyOf(c) === keyOf(n)))) {
+      await repo().insert('UserRoles', { userId, ...added, ministryId: added.ministryId ?? '' }, actor.id);
     }
   }
 
@@ -213,7 +216,7 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
           u,
           roles
             .filter((r) => r.userId === u.id && (actor.isAdmin || scope.has(r.campusId)))
-            .map((r) => ({ campusId: r.campusId, role: r.role as Role })),
+            .map(toAssignment),
         ),
       );
       if (actor.isAdmin) return json({ users: list });
@@ -286,6 +289,8 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
       const origin = req.headers.get('origin');
       if (!origin || new URL(origin).host !== (req.headers.get('host') ?? url.host)) fail(403, 'bad_origin');
     }
+    // Checks made before a change must see the current sheet, not a cached copy.
+    const change = req.method !== 'GET';
     const body: any = ['POST', 'PUT'].includes(req.method) ? ((await req.json().catch(() => null)) ?? {}) : {};
 
     if (resource === 'config' && req.method === 'GET') {
@@ -297,11 +302,23 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
       return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
     }
 
+    if (change) repo().invalidate();
     const actor = await authenticate(req);
     if (resource === 'me' && req.method === 'GET') return json({ user: actor });
     if (resource === 'campuses') return campuses(req, actor, a, body, url);
     if (resource === 'users') return users(req, actor, a, body);
     if (resource === 'public-access') return publicAccess(req, actor, a, b, body);
+    if (Object.hasOwn(RESOURCES, resource)) {
+      const context = {
+        repo: repo(),
+        actor,
+        timeZone: settings.timeZone,
+        audit: (action: string, entity: string, id: string, before: unknown, after: unknown) =>
+          audit(actor, action, entity, id, before, after),
+      };
+      const result = await handle(RESOURCES[resource], context, req.method, a, body, url);
+      return json(result.body, result.status);
+    }
     return fail(404, 'not_found');
   }
 
@@ -310,6 +327,7 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
       return await route(req);
     } catch (error) {
       if (error instanceof ApiError) return json({ error: error.code }, error.status);
+      if ((error as { response?: { status?: number } }).response?.status === 429) return json({ error: 'busy' }, 503);
       // Log the message only: full Google API errors can carry request data.
       console.error(error instanceof Error ? error.message : 'unknown error');
       return json({ error: 'server_error' }, 500);
