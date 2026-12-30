@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { ApiError, META, SCHEMA, type Row, type Tab } from './types';
+import { ApiError, META, NUMERIC, SCHEMA, type Cell, type Row, type Tab } from './types';
 
 /** Raw access to a tab: a grid of strings whose first line is the header. */
 export interface Backend {
   read(tab: Tab): Promise<string[][]>;
-  append(tab: Tab, cells: string[]): Promise<void>;
+  append(tab: Tab, cells: Cell[]): Promise<void>;
   /** rowNumber is 1-based, as in the spreadsheet (the header is row 1). */
-  write(tab: Tab, rowNumber: number, cells: string[]): Promise<void>;
+  write(tab: Tab, rowNumber: number, cells: Cell[]): Promise<void>;
 }
 
 export const headerFor = (tab: Tab): string[] => ['id', ...SCHEMA[tab], ...META.slice(1)];
@@ -24,13 +24,16 @@ export class MemoryBackend implements Backend {
   async read(tab: Tab) {
     return this.grid(tab).map((r) => [...r]);
   }
-  async append(tab: Tab, cells: string[]) {
-    this.grid(tab).push([...cells]);
+  async append(tab: Tab, cells: Cell[]) {
+    this.grid(tab).push(cells.map(String));
   }
-  async write(tab: Tab, rowNumber: number, cells: string[]) {
-    this.grid(tab)[rowNumber - 1] = [...cells];
+  async write(tab: Tab, rowNumber: number, cells: Cell[]) {
+    this.grid(tab)[rowNumber - 1] = cells.map(String);
   }
 }
+
+const toCells = (header: string[], row: Row): Cell[] =>
+  header.map((c) => (NUMERIC.has(c) && row[c] ? Number(row[c]) : (row[c] ?? '')));
 
 interface Stored {
   row: Row;
@@ -42,6 +45,11 @@ export class Repo {
   private cache = new Map<Tab, { at: number; data: Stored[]; header: string[] }>();
 
   constructor(private backend: Backend, private ttlMs = 15_000) {}
+
+  /** Forces the next reads to come from the sheet. Used before any change. */
+  invalidate() {
+    this.cache.clear();
+  }
 
   private async load(tab: Tab, fresh = false) {
     const hit = this.cache.get(tab);
@@ -81,7 +89,7 @@ export class Repo {
       version: '1',
       deletedAt: '',
     };
-    await this.backend.append(tab, header.map((c) => row[c] ?? ''));
+    await this.backend.append(tab, toCells(header, row));
     this.cache.delete(tab);
     return row;
   }
@@ -100,7 +108,7 @@ export class Repo {
       updatedBy: actorId,
       version: String(Number(stored.row.version) + 1),
     };
-    await this.backend.write(tab, stored.rowNumber, stored.header.map((c) => row[c] ?? ''));
+    await this.backend.write(tab, stored.rowNumber, toCells(stored.header, row));
     this.cache.delete(tab);
     return row;
   }

@@ -2,7 +2,7 @@
 
 Budget, income and expenses for each congregation. React 18 + TypeScript (Vite), Netlify Functions, Google Sheets.
 
-Version 0.1.0 (phase 1): sign-in, roles, campuses, users, three languages, legal screens and deployment. See [CHANGELOG.md](CHANGELOG.md).
+Version 0.2.0 (phase 2): sign-in, roles, users, campuses, ministries, categories, events, income and expense records, three languages, legal screens and deployment. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Layout
 | Path | Content |
@@ -35,7 +35,7 @@ The legal texts are a starting draft, not legal advice. Have someone review them
 ## 2. Spreadsheet
 Create an empty Google spreadsheet and **share it with the service account email as Editor**. Do not share it with app users. The ID is the part of the URL between `/d/` and `/edit`.
 
-The app creates its tabs on first sign-in: `Users`, `UserRoles`, `Campuses`, `AuditLog`. Do not sort, insert or delete rows by hand while the app is in use. Deleted items stay in the sheet with a `deletedAt` date.
+The app creates its tabs on first sign-in: `Users`, `UserRoles`, `Campuses`, `Ministries`, `IncomeCategories`, `ExpenseCategories`, `Events`, `IncomeRecords`, `ExpenseRecords`, `AuditLog`. Do not sort, insert or delete rows by hand while the app is in use. Deleted items stay in the sheet with a `deletedAt` date.
 
 ## 3. Netlify
 1. Create one site per environment, **without** linking the Git repository (GitHub Actions does the deployment). `npx netlify-cli sites:create` works.
@@ -52,6 +52,7 @@ The app creates its tabs on first sign-in: `Users`, `UserRoles`, `Campuses`, `Au
 | `CFM_ENVIRONMENT` | `Development` or `Production` |
 | `CFM_ORG_NAME` | Church name shown on the legal screens |
 | `CFM_CONTACT_EMAIL` | Privacy contact shown on the legal screens |
+| `CFM_TIMEZONE` | Optional. Default `America/Toronto` |
 
 Use a different session secret in each environment. Changed variables apply after the next deployment.
 
@@ -69,6 +70,9 @@ Use a different session secret in each environment. Changed variables apply afte
 
 This repository is public: never commit real data, IDs, keys or `.env` files.
 
+## Upgrading from 0.1.0
+Deploy as usual. New tabs are created on the next request. Then create ministries and reassign any Ministry Leader.
+
 ## Run locally
 Requires Node 22.12 or later.
 
@@ -82,14 +86,15 @@ npx netlify-cli dev    # http://localhost:8888
 
 ## First use
 1. Sign in with the `CFM_BOOTSTRAP_ADMIN` account.
-2. Create your campuses.
+2. Create your campuses, then ministries and categories.
 3. Add users and give them roles. Editors can then grant Public access on their campuses.
 
 ## Releasing
-Update `version` in `package.json` (`npm version 0.2.0 --no-git-tag-version`) and add an entry to `CHANGELOG.md`.
+Update `version` in `package.json` (`npm version 0.3.0 --no-git-tag-version`) and add an entry to `CHANGELOG.md`.
 
 ## Known limits
 - Google Sheets has no transactions. Two saves at the same instant can overwrite each other or create a duplicate.
 - Data is cached for up to 15 seconds per server instance, so a role change can take that long to apply.
 - There is no sign-in rate limiting beyond what Google and Netlify provide.
-- The Ministry Leader role is not yet linked to a ministry; ministries arrive in phase 2.
+- A change made moments ago can take up to 15 seconds to show for other users.
+- Record lists load all records and filter in the browser, which is fine for thousands of rows, not hundreds of thousands.

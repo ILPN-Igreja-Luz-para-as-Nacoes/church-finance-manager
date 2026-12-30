@@ -1,5 +1,5 @@
 import { headerFor, type Backend } from './repo';
-import { SCHEMA, type Tab } from './types';
+import { SCHEMA, type Cell, type Tab } from './types';
 
 export type Request = (options: { url: string; method?: 'GET' | 'POST' | 'PUT'; data?: unknown }) => Promise<{ data: any }>;
 
@@ -32,13 +32,15 @@ export class SheetsBackend implements Backend {
         data: { requests: missing.map((title) => ({ addSheet: { properties: { title } } })) },
       });
     }
-    for (const tab of tabs) {
-      const first = await this.request({ url: `${this.base}/values/${tab}!1:1` });
-      if (!first.data.values?.length) await this.put(tab, 1, headerFor(tab));
+    // One request for all headers keeps a cold start well within the Sheets quota.
+    const ranges = tabs.map((tab) => `ranges=${tab}!1:1`).join('&');
+    const headers = await this.request({ url: `${this.base}/values:batchGet?${ranges}` });
+    for (const [i, tab] of tabs.entries()) {
+      if (!headers.data.valueRanges?.[i]?.values?.length) await this.put(tab, 1, headerFor(tab));
     }
   }
 
-  private async put(tab: Tab, rowNumber: number, cells: string[]) {
+  private async put(tab: Tab, rowNumber: number, cells: Cell[]) {
     // RAW: user input is stored as text and can never run as a formula.
     await this.request({
       url: `${this.base}/values/${tab}!A${rowNumber}?valueInputOption=RAW`,
@@ -53,7 +55,7 @@ export class SheetsBackend implements Backend {
     return (data.values ?? []) as string[][];
   }
 
-  async append(tab: Tab, cells: string[]) {
+  async append(tab: Tab, cells: Cell[]) {
     await this.ensure();
     await this.request({
       url: `${this.base}/values/${tab}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
@@ -62,7 +64,7 @@ export class SheetsBackend implements Backend {
     });
   }
 
-  async write(tab: Tab, rowNumber: number, cells: string[]) {
+  async write(tab: Tab, rowNumber: number, cells: Cell[]) {
     await this.ensure();
     await this.put(tab, rowNumber, cells);
   }

@@ -5,6 +5,10 @@ import { api, type Config, type Me } from './api';
 import { AppContext, canManageUsers, useApp } from './context';
 import { LANGUAGES } from './i18n';
 import Campuses from './pages/Campuses';
+import Categories from './pages/Categories';
+import Events from './pages/Events';
+import Ministries from './pages/Ministries';
+import Records from './pages/Records';
 import Changelog from './pages/Changelog';
 import Dashboard from './pages/Dashboard';
 import Home from './pages/Home';
@@ -27,6 +31,11 @@ function Header() {
       <Link to="/" className="brand">{t('appName')}</Link>
       <nav>
         {me && <NavLink to="/dashboard">{t('nav.dashboard')}</NavLink>}
+        {me && <NavLink to="/income">{t('nav.income')}</NavLink>}
+        {me && <NavLink to="/expenses">{t('nav.expenses')}</NavLink>}
+        {me && <NavLink to="/events">{t('nav.events')}</NavLink>}
+        {me && canManageUsers(me) && <NavLink to="/ministries">{t('nav.ministries')}</NavLink>}
+        {me && canManageUsers(me) && <NavLink to="/categories">{t('nav.categories')}</NavLink>}
         {me?.isAdmin && <NavLink to="/campuses">{t('nav.campuses')}</NavLink>}
         {me && canManageUsers(me) && <NavLink to="/users">{t('nav.users')}</NavLink>}
       </nav>
@@ -75,6 +84,11 @@ export default function App() {
             <>
               <Route path="/dashboard" element={<Private><Dashboard /></Private>} />
               <Route path="/campuses" element={<Private allow={(u) => u.isAdmin}><Campuses /></Private>} />
+              <Route path="/income" element={<Private><Records key="income" kind="income" /></Private>} />
+              <Route path="/expenses" element={<Private><Records key="expense" kind="expense" /></Private>} />
+              <Route path="/events" element={<Private><Events /></Private>} />
+              <Route path="/ministries" element={<Private allow={canManageUsers}><Ministries /></Private>} />
+              <Route path="/categories" element={<Private allow={canManageUsers}><Categories /></Private>} />
               <Route path="/users" element={<Private allow={canManageUsers}><Users /></Private>} />
               <Route path="*" element={<p>{t('notFound')}</p>} />
             </>

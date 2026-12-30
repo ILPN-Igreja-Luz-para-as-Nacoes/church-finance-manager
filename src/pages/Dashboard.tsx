@@ -26,7 +26,7 @@ export default function Dashboard() {
           <div key={c.id} className="card" style={{ borderTopColor: c.color }}>
             <strong>{c.name}</strong>
             <div className="muted">{c.shortName} · {c.currency}</div>
-            <div>{me!.roles.filter((r) => r.campusId === c.id).map((r) => t(`roles.${r.role}`)).join(', ')}</div>
+            <div>{[...new Set(me!.roles.filter((r) => r.campusId === c.id).map((r) => t(`roles.${r.role}`)))].join(', ')}</div>
           </div>
         ))}
       </div>

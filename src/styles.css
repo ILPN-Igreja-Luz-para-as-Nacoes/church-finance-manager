@@ -8,7 +8,7 @@ footer { border-top: 1px solid var(--line); font-size: .875rem; }
 main { flex: 1; width: 100%; max-width: 52rem; margin: 0 auto; padding: 1rem; }
 a { color: var(--accent); }
 .brand { font-weight: 700; text-decoration: none; color: var(--ink); }
-nav { display: flex; gap: 1rem; flex: 1; }
+nav { display: flex; flex-wrap: wrap; gap: 1rem; flex: 1; }
 nav a.active { font-weight: 700; }
 input, select, button { font: inherit; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: .375rem; background: #fff; }
 input[type=color] { width: 4rem; height: 2.4rem; padding: .2rem; }
@@ -34,3 +34,12 @@ fieldset { border: 1px solid var(--line); border-radius: .375rem; }
 .env { background: #fef3c7; border-radius: .25rem; padding: 0 .5rem; margin-left: auto; }
 .lead { font-size: 1.2rem; }
 .bullet { margin: .25rem 0 .25rem 1rem; }
+textarea { font: inherit; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: .375rem; }
+input, select, textarea { max-width: 100%; min-width: 0; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; align-items: start; }
+.amount { text-align: right; font-weight: 600; }
+.amount .muted { font-weight: 400; font-size: .8rem; }
+.badge { background: #fef3c7; border-radius: .25rem; padding: 0 .4rem; font-size: .8rem; }
+.total { font-size: 1.05rem; }
+@media (max-width: 600px) { nav { order: 1; flex-basis: 100%; gap: .5rem 1rem; } }

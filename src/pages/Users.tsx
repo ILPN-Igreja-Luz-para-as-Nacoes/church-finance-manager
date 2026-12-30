@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ROLES, type Campus, type Role, type User } from '../api';
+import { api, ROLES, type Campus, type Ministry, type Role, type User } from '../api';
+import { list } from '../hooks';
 import { useApp } from '../context';
 
 const blank: User = { id: '', email: '', name: '', isAdmin: false, isActive: true, roles: [], version: 0 };
@@ -11,6 +12,7 @@ export default function Users() {
   const admin = me!.isAdmin;
   const [users, setUsers] = useState<User[] | null>(null);
   const [campuses, setCampuses] = useState<Campus[]>([]);
+  const [ministries, setMinistries] = useState<Ministry[]>([]);
   const [form, setForm] = useState<User>(blank);
   const [grantTo, setGrantTo] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -21,7 +23,12 @@ export default function Users() {
   const shortName = (id: string) => campuses.find((c) => c.id === id)?.shortName ?? '?';
 
   const load = useCallback(async () => {
-    const [u, c] = await Promise.all([api<{ users: User[] }>('users'), api<{ campuses: Campus[] }>('campuses')]);
+    const [u, c, m] = await Promise.all([
+      api<{ users: User[] }>('users'),
+      api<{ campuses: Campus[] }>('campuses'),
+      list<Ministry>('ministries'),
+    ]);
+    setMinistries(m);
     setUsers(u.users);
     setCampuses(c.campuses);
   }, []);
@@ -57,12 +64,15 @@ export default function Users() {
     run(() => (form.id ? api(`users/${form.id}`, 'PUT', form) : api('users', 'POST', form)));
   }
 
-  const toggle = (campusId: string, role: Role, on: boolean) =>
+  const has = (campusId: string, role: Role, ministryId?: string) =>
+    form.roles.some((r) => r.campusId === campusId && r.role === role && r.ministryId === ministryId);
+
+  const toggle = (campusId: string, role: Role, on: boolean, ministryId?: string) =>
     setForm({
       ...form,
       roles: on
-        ? [...form.roles, { campusId, role }]
-        : form.roles.filter((r) => r.campusId !== campusId || r.role !== role),
+        ? [...form.roles, { campusId, role, ...(ministryId ? { ministryId } : {}) }]
+        : form.roles.filter((r) => r.campusId !== campusId || r.role !== role || r.ministryId !== ministryId),
     });
 
   return (
@@ -94,14 +104,17 @@ export default function Users() {
             {campuses.map((c) => (
               <fieldset key={c.id}>
                 <legend>{c.name}</legend>
-                {ROLES.map((role) => (
+                {ROLES.filter((role) => role !== 'ministry').map((role) => (
                   <label key={role} className="check">
-                    <input
-                      type="checkbox"
-                      checked={form.roles.some((r) => r.campusId === c.id && r.role === role)}
-                      onChange={(e) => toggle(c.id, role, e.target.checked)}
-                    />
+                    <input type="checkbox" checked={has(c.id, role)} onChange={(e) => toggle(c.id, role, e.target.checked)} />
                     {t(`roles.${role}`)}
+                  </label>
+                ))}
+                {/* A Ministry Leader is always tied to one or more ministries. */}
+                {ministries.filter((m) => m.campusId === c.id).map((m) => (
+                  <label key={m.id} className="check">
+                    <input type="checkbox" checked={has(c.id, 'ministry', m.id)} onChange={(e) => toggle(c.id, 'ministry', e.target.checked, m.id)} />
+                    {t('roles.ministry')}: {m.name}
                   </label>
                 ))}
               </fieldset>
@@ -137,12 +150,15 @@ export default function Users() {
             <span className="grow">
               <strong>{u.name}</strong> <span className="muted">{u.email}</span>
               <div className="muted">
-                {[u.isAdmin ? t('users.isAdmin') : '', u.isActive ? '' : t('users.inactive'), ...u.roles.map((r) => `${shortName(r.campusId)}: ${t(`roles.${r.role}`)}`)]
+                {[u.isAdmin ? t('users.isAdmin') : '', u.isActive ? '' : t('users.inactive'), ...u.roles.map((r) => {
+                  const ministry = ministries.find((m) => m.id === r.ministryId);
+                  return `${shortName(r.campusId)}: ${t(`roles.${r.role}`)}${ministry ? ` (${ministry.name})` : ''}`;
+                })]
                   .filter(Boolean)
                   .join(' · ')}
               </div>
             </span>
-            {admin && <button className="link" onClick={() => setForm(u)}>{t('actions.edit')}</button>}
+            {admin && <button className="link" onClick={() => setForm({ ...u, roles: u.roles.filter((r) => r.role !== 'ministry' || r.ministryId) })}>{t('actions.edit')}</button>}
             {!admin &&
               u.roles.filter((r) => r.role === 'public').map((r) => (
                 <button key={r.campusId} className="link danger" disabled={busy} onClick={() => run(() => api(`public-access/${u.id}/${r.campusId}`, 'DELETE'))}>

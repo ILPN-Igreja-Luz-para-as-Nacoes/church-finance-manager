@@ -5,6 +5,12 @@ export const SCHEMA = {
   Users: ['email', 'name', 'isAdmin', 'isActive'],
   UserRoles: ['userId', 'campusId', 'role', 'ministryId'],
   Campuses: ['shortName', 'name', 'color', 'currency'],
+  Ministries: ['campusId', 'name'],
+  IncomeCategories: ['name'],
+  ExpenseCategories: ['name'],
+  Events: ['campusId', 'ministryId', 'name', 'startDate', 'endDate'],
+  IncomeRecords: ['campusId', 'categoryId', 'eventId', 'date', 'amount', 'note'],
+  ExpenseRecords: ['campusId', 'categoryId', 'eventId', 'date', 'billAmount', 'refundedAmount', 'refundedTo', 'finalAmount', 'note'],
   AuditLog: ['at', 'userId', 'action', 'entity', 'entityId', 'before', 'after'],
 } as const;
 
@@ -13,6 +19,10 @@ export type Tab = keyof typeof SCHEMA;
 export const META = ['id', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'version', 'deletedAt'] as const;
 
 export type Row = Record<string, string>;
+export type Cell = string | number;
+
+/** Stored as real numbers so that the spreadsheet can still sum them. */
+export const NUMERIC = new Set(['amount', 'billAmount', 'refundedAmount', 'finalAmount']);
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string) {
