@@ -1,0 +1,92 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router';
+import { api, type Config, type Me } from './api';
+import { AppContext, canManageUsers, useApp } from './context';
+import { LANGUAGES } from './i18n';
+import Campuses from './pages/Campuses';
+import Changelog from './pages/Changelog';
+import Dashboard from './pages/Dashboard';
+import Home from './pages/Home';
+import Legal from './pages/Legal';
+import Users from './pages/Users';
+
+function Header() {
+  const { t, i18n } = useTranslation();
+  const { me, setMe } = useApp();
+  const navigate = useNavigate();
+
+  async function signOut() {
+    await api('auth/logout', 'POST', {}).catch(() => {});
+    setMe(null);
+    navigate('/');
+  }
+
+  return (
+    <header>
+      <Link to="/" className="brand">{t('appName')}</Link>
+      <nav>
+        {me && <NavLink to="/dashboard">{t('nav.dashboard')}</NavLink>}
+        {me?.isAdmin && <NavLink to="/campuses">{t('nav.campuses')}</NavLink>}
+        {me && canManageUsers(me) && <NavLink to="/users">{t('nav.users')}</NavLink>}
+      </nav>
+      <select aria-label={t('language')} value={i18n.language} onChange={(e) => i18n.changeLanguage(e.target.value)}>
+        {LANGUAGES.map(([code, label]) => (
+          <option key={code} value={code}>{label}</option>
+        ))}
+      </select>
+      {me && <button className="link" onClick={signOut}>{t('nav.signOut')}</button>}
+    </header>
+  );
+}
+
+function Private({ allow = () => true, children }: { allow?: (me: Me) => boolean; children: ReactNode }) {
+  const { me } = useApp();
+  if (!me) return <Navigate to="/" replace />;
+  return allow(me) ? <>{children}</> : <Navigate to="/dashboard" replace />;
+}
+
+export default function App() {
+  const { t } = useTranslation();
+  const [config, setConfig] = useState<Config | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api<Config>('config').then(setConfig).catch(() => {});
+    api<{ user: Me }>('me')
+      .then((r) => setMe(r.user))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <AppContext.Provider value={{ config, me, setMe }}>
+      <Header />
+      <main>
+        <Routes>
+          <Route path="/privacy" element={<Legal kind="privacy" />} />
+          <Route path="/terms" element={<Legal kind="terms" />} />
+          <Route path="/changelog" element={<Changelog />} />
+          <Route path="/" element={<Home />} />
+          {loading ? (
+            <Route path="*" element={<p>{t('loading')}</p>} />
+          ) : (
+            <>
+              <Route path="/dashboard" element={<Private><Dashboard /></Private>} />
+              <Route path="/campuses" element={<Private allow={(u) => u.isAdmin}><Campuses /></Private>} />
+              <Route path="/users" element={<Private allow={canManageUsers}><Users /></Private>} />
+              <Route path="*" element={<p>{t('notFound')}</p>} />
+            </>
+          )}
+        </Routes>
+      </main>
+      <footer>
+        <Link to="/privacy">{t('footer.privacy')}</Link>
+        <Link to="/terms">{t('footer.terms')}</Link>
+        <Link to="/changelog">{t('footer.version')} {__APP_VERSION__} · {t('footer.changelog')}</Link>
+        {config && config.environment !== 'Production' && <span className="env">{config.environment}</span>}
+      </footer>
+    </AppContext.Provider>
+  );
+}
