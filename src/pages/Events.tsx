@@ -58,6 +58,7 @@ export default function Events() {
           <li key={e.id}>
             <span className="grow">
               <strong>{e.name}</strong> {e.unplanned && <span className="badge">{t('events.unplanned')}</span>}
+              {e.pending && <span className="badge">{t(`events.${e.pending}`)}</span>}
               <div className="muted">
                 {data.campuses.find((c) => c.id === e.campusId)?.shortName} · {owner(e)} · {day(e.startDate, i18n.language)} – {day(e.endDate, i18n.language)}
               </div>

@@ -1,3 +1,4 @@
+import { APPROVED } from './proposals';
 import { canEditShared, canRead, canWrite, isPublicOnly, type Actor } from './access';
 import type { Repo } from './repo';
 import type { Row, Tab } from './types';
@@ -7,6 +8,8 @@ export interface Context {
   repo: Repo;
   actor: Actor;
   timeZone: string;
+  /** Filled in when events are listed. */
+  proposalStatus?: Map<string, string>;
   audit: (action: string, entity: string, id: string, before: unknown, after: unknown) => Promise<unknown>;
 }
 
@@ -53,7 +56,7 @@ const ministries: Resource = {
     );
     return duplicate ? fail(409, 'duplicate') : { campusId, name };
   },
-  inUse: ({ repo }, row) => uses(repo, ['Events', 'UserRoles'], 'ministryId', row.id),
+  inUse: ({ repo }, row) => uses(repo, ['Events', 'UserRoles', 'Proposals'], 'ministryId', row.id),
 };
 
 const categories = (tab: 'IncomeCategories' | 'ExpenseCategories', usedIn: Tab[]): Resource => ({
@@ -90,8 +93,17 @@ const events: Resource = {
       endDate,
     };
   },
-  inUse: ({ repo }, row) => uses(repo, ['IncomeRecords', 'ExpenseRecords', 'IncomeForecasts', 'ExpenseForecasts'], 'eventId', row.id),
-  present: (row, { timeZone }) => ({ ...row, unplanned: isUnplanned(row, timeZone) }),
+  inUse: ({ repo }, row) => uses(repo, ['IncomeRecords', 'ExpenseRecords', 'IncomeForecasts', 'ExpenseForecasts', 'ProposalLines'], 'eventId', row.id),
+  present: (row, { timeZone, proposalStatus }) => {
+    const status = row.proposalId ? proposalStatus?.get(row.proposalId) : undefined;
+    const approved = status !== undefined && APPROVED.includes(status);
+    return {
+      ...row,
+      unplanned: !row.proposalId && isUnplanned(row, timeZone),
+      // Events that came with a proposal which is not (yet) approved.
+      pending: row.proposalId && !approved ? (status === 'denied' ? 'denied' : 'proposed') : '',
+    };
+  },
 };
 
 async function recordBase(body: any, context: Context, categoryTab: Tab) {
@@ -125,6 +137,8 @@ const incomeRecords: Resource = {
 const expenseRecords: Resource = {
   tab: 'ExpenseRecords',
   entity: 'ExpenseRecord',
+  // A question from an auditor must be closed before the expense can disappear.
+  inUse: async ({ repo }, row) => (await repo.list('Challenges')).some((c) => c.expenseRecordId === row.id && c.status !== 'closed'),
   async values(body, context) {
     const base = await recordBase(body, context, 'ExpenseCategories');
     const billAmount = amount(body.billAmount);
@@ -202,7 +216,13 @@ const exchangeRates: Resource = {
 };
 
 /** Everything the reports need, in one request, filtered and redacted like the raw data. */
-export async function reportData(context: Context) {
+export async function withProposalStatus(context: Context): Promise<Context> {
+  const proposals = await context.repo.list('Proposals');
+  return { ...context, proposalStatus: new Map(proposals.map((p) => [p.id, p.status])) };
+}
+
+export async function reportData(base: Context) {
+  const context = await withProposalStatus(base);
   const { repo, actor } = context;
   const visible = async (resource: Resource) => {
     const rows = await repo.list(resource.tab);
@@ -231,8 +251,8 @@ const REPORT_PARTS = {
 
 export const RESOURCES: Record<string, Resource> = {
   ministries,
-  'income-categories': categories('IncomeCategories', ['IncomeRecords', 'IncomeForecasts']),
-  'expense-categories': categories('ExpenseCategories', ['ExpenseRecords', 'ExpenseForecasts']),
+  'income-categories': categories('IncomeCategories', ['IncomeRecords', 'IncomeForecasts', 'ProposalLines']),
+  'expense-categories': categories('ExpenseCategories', ['ExpenseRecords', 'ExpenseForecasts', 'ProposalLines']),
   events,
   'income-records': incomeRecords,
   'expense-records': expenseRecords,
@@ -241,7 +261,8 @@ export const RESOURCES: Record<string, Resource> = {
   'exchange-rates': exchangeRates,
 };
 
-export async function handle(resource: Resource, context: Context, method: string, id: string | undefined, body: any, url: URL) {
+export async function handle(resource: Resource, base: Context, method: string, id: string | undefined, body: any, url: URL) {
+  const context = resource.tab === 'Events' ? await withProposalStatus(base) : base;
   const { repo, actor, audit } = context;
   const { tab, entity, shared } = resource;
   const present = (row: Row) => (resource.present ? resource.present(row, context) : row);

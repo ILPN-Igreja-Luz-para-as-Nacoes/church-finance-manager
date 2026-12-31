@@ -2,10 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router';
 import { api, type Config, type Me } from './api';
-import { AppContext, canManageUsers, useApp } from './context';
+import { AppContext, canManageUsers, seesAudit, seesProposals, useApp } from './context';
 import { LANGUAGES } from './i18n';
 import Campuses from './pages/Campuses';
 import Categories from './pages/Categories';
+import Challenges from './pages/Challenges';
+import Proposals from './pages/Proposals';
+import ProposalView from './pages/ProposalView';
 import Events from './pages/Events';
 import Forecasts from './pages/Forecasts';
 import Rates from './pages/Rates';
@@ -39,6 +42,8 @@ function Header() {
         {me && <NavLink to="/events">{t('nav.events')}</NavLink>}
         {me && <NavLink to="/forecasts">{t('nav.forecasts')}</NavLink>}
         {me && <NavLink to="/reports">{t('nav.reports')}</NavLink>}
+        {me && seesProposals(me) && <NavLink to="/proposals">{t('nav.proposals')}</NavLink>}
+        {me && seesAudit(me) && <NavLink to="/challenges">{t('nav.challenges')}</NavLink>}
         {me && canManageUsers(me) && <NavLink to="/ministries">{t('nav.ministries')}</NavLink>}
         {me && canManageUsers(me) && <NavLink to="/categories">{t('nav.categories')}</NavLink>}
         {me && canManageUsers(me) && <NavLink to="/rates">{t('nav.rates')}</NavLink>}
@@ -95,6 +100,9 @@ export default function App() {
               <Route path="/events" element={<Private><Events /></Private>} />
               <Route path="/forecasts" element={<Private><Forecasts /></Private>} />
               <Route path="/reports" element={<Private><Reports /></Private>} />
+              <Route path="/proposals" element={<Private allow={seesProposals}><Proposals /></Private>} />
+              <Route path="/proposals/:id" element={<Private allow={seesProposals}><ProposalView /></Private>} />
+              <Route path="/challenges" element={<Private allow={seesAudit}><Challenges /></Private>} />
               <Route path="/rates" element={<Private allow={canManageUsers}><Rates /></Private>} />
               <Route path="/ministries" element={<Private allow={canManageUsers}><Ministries /></Private>} />
               <Route path="/categories" element={<Private allow={canManageUsers}><Categories /></Private>} />

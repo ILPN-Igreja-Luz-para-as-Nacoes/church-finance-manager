@@ -36,7 +36,10 @@ export class SheetsBackend implements Backend {
     const ranges = tabs.map((tab) => `ranges=${tab}!1:1`).join('&');
     const headers = await this.request({ url: `${this.base}/values:batchGet?${ranges}` });
     for (const [i, tab] of tabs.entries()) {
-      if (!headers.data.valueRanges?.[i]?.values?.length) await this.put(tab, 1, headerFor(tab));
+      const current: string[] = headers.data.valueRanges?.[i]?.values?.[0] ?? [];
+      const missing = headerFor(tab).filter((column) => !current.includes(column));
+      // Columns added by a newer version go at the end, so existing data does not move.
+      if (missing.length) await this.put(tab, 1, [...current, ...missing]);
     }
   }
 

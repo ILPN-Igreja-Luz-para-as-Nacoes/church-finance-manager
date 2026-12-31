@@ -8,12 +8,20 @@ export const SCHEMA = {
   Ministries: ['campusId', 'name'],
   IncomeCategories: ['name'],
   ExpenseCategories: ['name'],
-  Events: ['campusId', 'ministryId', 'name', 'startDate', 'endDate'],
+  Events: ['campusId', 'ministryId', 'name', 'startDate', 'endDate', 'proposalId'],
   IncomeRecords: ['campusId', 'categoryId', 'eventId', 'date', 'amount', 'note'],
   ExpenseRecords: ['campusId', 'categoryId', 'eventId', 'date', 'billAmount', 'refundedAmount', 'refundedTo', 'finalAmount', 'note'],
   IncomeForecasts: ['campusId', 'categoryId', 'eventId', 'month', 'amount', 'note', 'sourceProposalId'],
   ExpenseForecasts: ['campusId', 'categoryId', 'eventId', 'month', 'amount', 'note', 'sourceProposalId'],
   ExchangeRates: ['month', 'fromCurrency', 'toCurrency', 'rate'],
+  SubmissionSwitches: ['campusId', 'isOpen'],
+  Proposals: [
+    'campusId', 'ministryId', 'year', 'status', 'isDelayed', 'openedManually', 'submittedBy', 'submittedByName', 'submittedAt',
+    'submitterNote', 'reviewStartedAt', 'reviewedBy', 'reviewedByName', 'decidedAt', 'reviewerNote', 'selfReview', 'forecastsCreated',
+  ],
+  ProposalLines: ['proposalId', 'kind', 'categoryId', 'eventId', 'month', 'amount', 'note'],
+  Challenges: ['expenseRecordId', 'campusId', 'status'],
+  ChallengeMessages: ['challengeId', 'message', 'authorName'],
   AuditLog: ['at', 'userId', 'action', 'entity', 'entityId', 'before', 'after'],
 } as const;
 

@@ -1,5 +1,7 @@
 import type { Actor, Assignment } from './access';
+import { listChallenges, openChallenge, updateChallenge } from './challenges';
 import { handle, reportData, RESOURCES } from './finance';
+import { act, listProposals, proposalDetail, setSwitch, submissionState, submit } from './proposals';
 import type { Repo } from './repo';
 import { cookie, createToken, MAX_AGE, readToken } from './session';
 import { ApiError, ROLES, type Role, type Row, type Tab } from './types';
@@ -16,6 +18,7 @@ export interface Deps {
     timeZone: string;
   };
   repo: () => Repo;
+  now?: () => Date;
   verifyGoogle: (credential: string) => Promise<{ email: string; name: string; emailVerified: boolean }>;
 }
 
@@ -38,7 +41,7 @@ const toAssignment = (r: Row): Assignment => ({
   ...(r.ministryId ? { ministryId: r.ministryId } : {}),
 });
 
-export function createApi({ settings, repo, verifyGoogle }: Deps) {
+export function createApi({ settings, repo, verifyGoogle, now = () => new Date() }: Deps) {
   const secret = () => (settings.sessionSecret.length >= 32 ? settings.sessionSecret : fail(500, 'not_configured'));
 
   async function rolesOf(userId: string): Promise<(Assignment & { id: string })[]> {
@@ -135,7 +138,7 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
     );
     if (duplicate) fail(409, 'duplicate');
     const current = id ? (await repo().list('Campuses')).find((c) => c.id === id) : undefined;
-    if (current && current.currency !== values.currency && (await usedBy(id!, ['IncomeRecords', 'ExpenseRecords', 'IncomeForecasts', 'ExpenseForecasts']))) {
+    if (current && current.currency !== values.currency && (await usedBy(id!, ['IncomeRecords', 'ExpenseRecords', 'IncomeForecasts', 'ExpenseForecasts', 'Proposals']))) {
       fail(409, 'currency_locked');
     }
     return values;
@@ -160,7 +163,7 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
       return json({ campus: row });
     }
     if (req.method === 'DELETE') {
-      if (await usedBy(before.id, ['UserRoles', 'Ministries', 'Events', 'IncomeRecords', 'ExpenseRecords', 'IncomeForecasts', 'ExpenseForecasts'])) fail(409, 'in_use');
+      if (await usedBy(before.id, ['UserRoles', 'Ministries', 'Events', 'IncomeRecords', 'ExpenseRecords', 'IncomeForecasts', 'ExpenseForecasts', 'Proposals'])) fail(409, 'in_use');
       await repo().remove('Campuses', before.id, version(Number(url.searchParams.get('version'))), actor.id);
       await audit(actor, 'delete', 'Campus', before.id, before, null);
       return json({ ok: true });
@@ -316,6 +319,20 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
         audit(actor, action, entity, id, before, after),
     });
     if (resource === 'report-data' && req.method === 'GET') return json(await reportData(context()));
+    if (resource === 'submission') {
+      if (req.method === 'GET' && !a) return json(await submissionState(context(), now()));
+      if (req.method === 'PUT' && a) return json(await setSwitch(context(), a, body.open));
+    }
+    if (resource === 'proposals') {
+      if (req.method === 'GET') return json(a ? await proposalDetail(context(), a) : await listProposals(context()));
+      if (req.method === 'POST' && !a) return json(await submit(context(), body, now()), 201);
+      if (req.method === 'POST' && a && b) return json(await act(context(), a, b, body, now()));
+    }
+    if (resource === 'challenges') {
+      if (req.method === 'GET' && !a) return json(await listChallenges(context()));
+      if (req.method === 'POST' && !a) return json(await openChallenge(context(), body), 201);
+      if (req.method === 'POST' && a && b) return json(await updateChallenge(context(), a, b, body));
+    }
     if (Object.hasOwn(RESOURCES, resource)) {
       const result = await handle(RESOURCES[resource], context(), req.method, a, body, url);
       return json(result.body, result.status);

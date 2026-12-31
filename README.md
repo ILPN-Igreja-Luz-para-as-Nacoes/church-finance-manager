@@ -2,7 +2,7 @@
 
 Budget, income and expenses for each congregation. React 18 + TypeScript (Vite), Netlify Functions, Google Sheets.
 
-Version 0.3.0 (phase 3): sign-in, roles, users, campuses, ministries, categories, events, income and expense records, budget forecasts, exchange rates, reports, three languages, legal screens and deployment. See [CHANGELOG.md](CHANGELOG.md).
+Version 0.4.0: sign-in, roles, users, campuses, ministries, categories, events, income and expense records, budget forecasts and proposals, exchange rates, reports, audit questions, three languages, legal screens and deployment. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Layout
 | Path | Content |
@@ -35,7 +35,7 @@ The legal texts are a starting draft, not legal advice. Have someone review them
 ## 2. Spreadsheet
 Create an empty Google spreadsheet and **share it with the service account email as Editor**. Do not share it with app users. The ID is the part of the URL between `/d/` and `/edit`.
 
-The app creates its tabs on first sign-in: `Users`, `UserRoles`, `Campuses`, `Ministries`, `IncomeCategories`, `ExpenseCategories`, `Events`, `IncomeRecords`, `ExpenseRecords`, `IncomeForecasts`, `ExpenseForecasts`, `ExchangeRates`, `AuditLog`. Do not sort, insert or delete rows by hand while the app is in use. Deleted items stay in the sheet with a `deletedAt` date.
+The app creates its tabs on first sign-in: `Users`, `UserRoles`, `Campuses`, `Ministries`, `IncomeCategories`, `ExpenseCategories`, `Events`, `IncomeRecords`, `ExpenseRecords`, `IncomeForecasts`, `ExpenseForecasts`, `ExchangeRates`, `SubmissionSwitches`, `Proposals`, `ProposalLines`, `Challenges`, `ChallengeMessages`, `AuditLog`. Do not sort, insert or delete rows by hand while the app is in use. Deleted items stay in the sheet with a `deletedAt` date.
 
 ## 3. Netlify
 1. Create one site per environment, **without** linking the Git repository (GitHub Actions does the deployment). `npx netlify-cli sites:create` works.
@@ -80,6 +80,13 @@ Deploy as usual. New tabs are created on the next request. Coming from 0.1.0, cr
 - Year-end projection: actual amounts through the last complete month, plus forecasts after it.
 - Report calculations are in `src/reports.ts`, tested in `tests/reports.test.ts`.
 
+## Budget proposals
+- October and November accept next year's proposals. November ones are marked **Delayed**.
+- The **submission switch** (Proposals screen, per campus) also accepts the current and next year at any time. These are marked **Opened manually**.
+- While the switch is on, Editors can submit for any ministry of the campus, and a reviewer may decide on their own proposal (recorded in the audit log). Turn it off after testing or back-entry.
+- One proposal per ministry and year, unless denied.
+- Approval creates forecasts. If that step fails, the proposal offers **Create missing forecasts**.
+
 ## Run locally
 Requires Node 22.12 or later.
 
@@ -97,7 +104,7 @@ npx netlify-cli dev    # http://localhost:8888
 3. Add users and give them roles. Editors can then grant Public access on their campuses.
 
 ## Releasing
-Update `version` in `package.json` (`npm version 0.4.0 --no-git-tag-version`) and add an entry to `CHANGELOG.md`.
+Update `version` in `package.json` (`npm version 0.5.0 --no-git-tag-version`) and add an entry to `CHANGELOG.md`.
 
 ## Known limits
 - Google Sheets has no transactions. Two saves at the same instant can overwrite each other or create a duplicate.
