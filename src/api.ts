@@ -77,3 +77,30 @@ export interface MoneyRecord extends Item {
   refundedTo?: string;
   finalAmount?: string;
 }
+
+export interface Forecast extends Item {
+  campusId: string;
+  categoryId: string;
+  eventId: string;
+  month: string;
+  amount: string;
+  note?: string;
+}
+export interface Rate extends Item {
+  month: string;
+  fromCurrency: string;
+  toCurrency: string;
+  rate: string;
+}
+export interface ReportData {
+  campuses: Campus[];
+  incomeCategories: Category[];
+  expenseCategories: Category[];
+  ministries: Ministry[];
+  events: Event[];
+  incomeRecords: MoneyRecord[];
+  expenseRecords: MoneyRecord[];
+  incomeForecasts: Forecast[];
+  expenseForecasts: Forecast[];
+  rates: Rate[];
+}

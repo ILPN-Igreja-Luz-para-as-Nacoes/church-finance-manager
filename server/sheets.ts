@@ -55,12 +55,12 @@ export class SheetsBackend implements Backend {
     return (data.values ?? []) as string[][];
   }
 
-  async append(tab: Tab, cells: Cell[]) {
+  async append(tab: Tab, rows: Cell[][]) {
     await this.ensure();
     await this.request({
       url: `${this.base}/values/${tab}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
       method: 'POST',
-      data: { values: [cells] },
+      data: { values: rows },
     });
   }
 

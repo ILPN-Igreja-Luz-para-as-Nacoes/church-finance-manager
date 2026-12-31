@@ -18,6 +18,8 @@ interface Resource {
   values: (body: any, context: Context, before?: Row) => Promise<Row>;
   inUse?: (context: Context, row: Row) => Promise<boolean>;
   present?: (row: Row, context: Context) => object;
+  /** Lets one request create several rows, e.g. a forecast repeated over months. */
+  expand?: (values: Row, body: any) => Row[];
 }
 
 const find = async (repo: Repo, tab: Tab, id: unknown) => (await repo.list(tab)).find((r) => r.id === id);
@@ -54,7 +56,7 @@ const ministries: Resource = {
   inUse: ({ repo }, row) => uses(repo, ['Events', 'UserRoles'], 'ministryId', row.id),
 };
 
-const categories = (tab: 'IncomeCategories' | 'ExpenseCategories', records: Tab): Resource => ({
+const categories = (tab: 'IncomeCategories' | 'ExpenseCategories', usedIn: Tab[]): Resource => ({
   tab,
   entity: tab === 'IncomeCategories' ? 'IncomeCategory' : 'ExpenseCategory',
   shared: true,
@@ -63,7 +65,7 @@ const categories = (tab: 'IncomeCategories' | 'ExpenseCategories', records: Tab)
     const duplicate = (await repo.list(tab)).some((c) => c.id !== before?.id && sameName(c.name, name));
     return duplicate ? fail(409, 'duplicate') : { name };
   },
-  inUse: ({ repo }, row) => uses(repo, [records], 'categoryId', row.id),
+  inUse: ({ repo }, row) => uses(repo, usedIn, 'categoryId', row.id),
 });
 
 /** Added during the event's own year (or later). Approved proposals will override this in phase 4. */
@@ -88,7 +90,7 @@ const events: Resource = {
       endDate,
     };
   },
-  inUse: ({ repo }, row) => uses(repo, ['IncomeRecords', 'ExpenseRecords'], 'eventId', row.id),
+  inUse: ({ repo }, row) => uses(repo, ['IncomeRecords', 'ExpenseRecords', 'IncomeForecasts', 'ExpenseForecasts'], 'eventId', row.id),
   present: (row, { timeZone }) => ({ ...row, unplanned: isUnplanned(row, timeZone) }),
 };
 
@@ -141,13 +143,102 @@ const expenseRecords: Resource = {
   present: redact,
 };
 
+export function month(value: unknown): string {
+  return typeof value === 'string' && /^(19|20)\d\d-(0[1-9]|1[0-2])$/.test(value) ? value : fail(400, 'invalid_date');
+}
+
+export function monthsBetween(from: string, to: string): string[] {
+  const index = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5)) - 1;
+  const out: string[] = [];
+  for (let i = index(from); i <= index(to); i++) out.push(`${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`);
+  return out;
+}
+
+const forecasts = (tab: 'IncomeForecasts' | 'ExpenseForecasts', categoryTab: Tab): Resource => ({
+  tab,
+  entity: tab === 'IncomeForecasts' ? 'IncomeForecast' : 'ExpenseForecast',
+  async values(body, context, before) {
+    const campusId = await writableCampus(context, body.campusId);
+    const category = (await find(context.repo, categoryTab, body.categoryId)) ?? fail(400, 'invalid_category');
+    return {
+      campusId,
+      categoryId: category.id,
+      eventId: await inCampus(context.repo, 'Events', body.eventId, campusId),
+      month: month(body.month),
+      amount: amount(body.amount),
+      note: optionalText(body.note, 500),
+      sourceProposalId: before?.sourceProposalId ?? '',
+    };
+  },
+  expand(values, body) {
+    if (!body.untilMonth) return [values];
+    const until = month(body.untilMonth);
+    if (until < values.month) fail(400, 'date_order');
+    const months = monthsBetween(values.month, until);
+    return months.length <= 24 ? months.map((m) => ({ ...values, month: m })) : fail(400, 'range_too_long');
+  },
+  present: redact,
+});
+
+const exchangeRates: Resource = {
+  tab: 'ExchangeRates',
+  entity: 'ExchangeRate',
+  shared: true,
+  async values(body, { repo }, before) {
+    const code = (value: unknown) => {
+      const out = text(value, 3).toUpperCase();
+      return Intl.supportedValuesOf('currency').includes(out) ? out : fail(400, 'invalid_currency');
+    };
+    const values = { month: month(body.month), fromCurrency: code(body.fromCurrency), toCurrency: code(body.toCurrency), rate: '' };
+    if (values.fromCurrency === values.toCurrency) fail(400, 'invalid');
+    const raw = String(body.rate ?? '').trim();
+    if (!/^\d{1,9}(\.\d{1,6})?$/.test(raw) || Number(raw) <= 0) fail(400, 'invalid_rate');
+    values.rate = String(Number(raw));
+    const duplicate = (await repo.list('ExchangeRates')).some(
+      (x) => x.id !== before?.id && x.month === values.month && x.fromCurrency === values.fromCurrency && x.toCurrency === values.toCurrency,
+    );
+    return duplicate ? fail(409, 'duplicate') : values;
+  },
+};
+
+/** Everything the reports need, in one request, filtered and redacted like the raw data. */
+export async function reportData(context: Context) {
+  const { repo, actor } = context;
+  const visible = async (resource: Resource) => {
+    const rows = await repo.list(resource.tab);
+    return rows
+      .filter((r) => resource.shared || canRead(actor, r.campusId))
+      .map((r) => (resource.present ? resource.present(r, context) : r));
+  };
+  const entries = await Promise.all(
+    Object.entries(REPORT_PARTS).map(async ([key, name]) => [key, await visible(RESOURCES[name])] as const),
+  );
+  const campuses = (await repo.list('Campuses')).filter((c) => canRead(actor, c.id));
+  return { campuses, ...Object.fromEntries(entries) };
+}
+
+const REPORT_PARTS = {
+  incomeCategories: 'income-categories',
+  expenseCategories: 'expense-categories',
+  ministries: 'ministries',
+  events: 'events',
+  incomeRecords: 'income-records',
+  expenseRecords: 'expense-records',
+  incomeForecasts: 'income-forecasts',
+  expenseForecasts: 'expense-forecasts',
+  rates: 'exchange-rates',
+};
+
 export const RESOURCES: Record<string, Resource> = {
   ministries,
-  'income-categories': categories('IncomeCategories', 'IncomeRecords'),
-  'expense-categories': categories('ExpenseCategories', 'ExpenseRecords'),
+  'income-categories': categories('IncomeCategories', ['IncomeRecords', 'IncomeForecasts']),
+  'expense-categories': categories('ExpenseCategories', ['ExpenseRecords', 'ExpenseForecasts']),
   events,
   'income-records': incomeRecords,
   'expense-records': expenseRecords,
+  'income-forecasts': forecasts('IncomeForecasts', 'IncomeCategories'),
+  'expense-forecasts': forecasts('ExpenseForecasts', 'ExpenseCategories'),
+  'exchange-rates': exchangeRates,
 };
 
 export async function handle(resource: Resource, context: Context, method: string, id: string | undefined, body: any, url: URL) {
@@ -165,9 +256,10 @@ export async function handle(resource: Resource, context: Context, method: strin
   if (!canEditShared(actor)) fail(403, 'forbidden');
 
   if (method === 'POST' && !id) {
-    const row = await repo.insert(tab, await resource.values(body, context), actor.id);
-    await audit('create', entity, row.id, null, row);
-    return { status: 201, body: { item: present(row) } };
+    const values = await resource.values(body, context);
+    const rows = await repo.insertMany(tab, resource.expand?.(values, body) ?? [values], actor.id);
+    await audit('create', entity, rows[0].id, null, rows.length > 1 ? { ...rows[0], ids: rows.map((r) => r.id) } : rows[0]);
+    return { status: 201, body: { item: present(rows[0]), count: rows.length } };
   }
   const before = (await find(repo, tab, id)) ?? fail(404, 'not_found');
   authorize(before.campusId);

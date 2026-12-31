@@ -9,3 +9,10 @@ export function today(): string {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
+
+export const monthNames = (language: string, style: 'long' | 'short' = 'short') =>
+  Array.from({ length: 12 }, (_, i) =>
+    new Intl.DateTimeFormat(language, { month: style, timeZone: 'UTC' }).format(new Date(Date.UTC(2000, i, 1))));
+
+export const monthLabel = (value: string, language: string) =>
+  new Intl.DateTimeFormat(language, { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(`${value}-01T00:00:00Z`));

@@ -5,7 +5,7 @@ body { margin: 0; font-family: system-ui, sans-serif; color: var(--ink); backgro
 header, footer { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: .75rem 1rem; background: #fff; }
 header { border-bottom: 1px solid var(--line); }
 footer { border-top: 1px solid var(--line); font-size: .875rem; }
-main { flex: 1; width: 100%; max-width: 52rem; margin: 0 auto; padding: 1rem; }
+main { flex: 1; width: 100%; max-width: 64rem; margin: 0 auto; padding: 1rem; }
 a { color: var(--accent); }
 .brand { font-weight: 700; text-decoration: none; color: var(--ink); }
 nav { display: flex; flex-wrap: wrap; gap: 1rem; flex: 1; }
@@ -43,3 +43,24 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 .badge { background: #fef3c7; border-radius: .25rem; padding: 0 .4rem; font-size: .8rem; }
 .total { font-size: 1.05rem; }
 @media (max-width: 600px) { nav { order: 1; flex-basis: 100%; gap: .5rem 1rem; } }
+.tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
+button.idle { background: #fff; color: var(--accent); border-color: var(--line); }
+.month { display: flex; gap: .25rem; }
+.month select { flex: 1; }
+.month input { width: 6rem; }
+.scroll { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: .5rem; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+th, td { padding: .35rem .6rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th:first-child { text-align: left; }
+tbody th { font-weight: 500; }
+tr.child th { padding-left: 2rem; font-weight: 400; }
+.good { color: #047857; }
+.bad { color: #b91c1c; }
+.narrow { max-width: 12rem; }
+.big { display: block; font-size: 1.4rem; }
+.chart { margin: 0 0 .75rem; background: #fff; border: 1px solid var(--line); border-radius: .5rem; padding: .5rem; }
+.chart svg { width: 100%; height: auto; }
+.chart text { font-size: 11px; fill: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .85rem; }
+.legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .35rem; }
+.readout { margin: 0; min-height: 1.3rem; font-size: .85rem; }

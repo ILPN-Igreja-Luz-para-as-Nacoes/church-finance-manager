@@ -1,5 +1,5 @@
 import type { Actor, Assignment } from './access';
-import { handle, RESOURCES } from './finance';
+import { handle, reportData, RESOURCES } from './finance';
 import type { Repo } from './repo';
 import { cookie, createToken, MAX_AGE, readToken } from './session';
 import { ApiError, ROLES, type Role, type Row, type Tab } from './types';
@@ -135,7 +135,7 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
     );
     if (duplicate) fail(409, 'duplicate');
     const current = id ? (await repo().list('Campuses')).find((c) => c.id === id) : undefined;
-    if (current && current.currency !== values.currency && (await usedBy(id!, ['IncomeRecords', 'ExpenseRecords']))) {
+    if (current && current.currency !== values.currency && (await usedBy(id!, ['IncomeRecords', 'ExpenseRecords', 'IncomeForecasts', 'ExpenseForecasts']))) {
       fail(409, 'currency_locked');
     }
     return values;
@@ -160,7 +160,7 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
       return json({ campus: row });
     }
     if (req.method === 'DELETE') {
-      if (await usedBy(before.id, ['UserRoles', 'Ministries', 'Events', 'IncomeRecords', 'ExpenseRecords'])) fail(409, 'in_use');
+      if (await usedBy(before.id, ['UserRoles', 'Ministries', 'Events', 'IncomeRecords', 'ExpenseRecords', 'IncomeForecasts', 'ExpenseForecasts'])) fail(409, 'in_use');
       await repo().remove('Campuses', before.id, version(Number(url.searchParams.get('version'))), actor.id);
       await audit(actor, 'delete', 'Campus', before.id, before, null);
       return json({ ok: true });
@@ -308,15 +308,16 @@ export function createApi({ settings, repo, verifyGoogle }: Deps) {
     if (resource === 'campuses') return campuses(req, actor, a, body, url);
     if (resource === 'users') return users(req, actor, a, body);
     if (resource === 'public-access') return publicAccess(req, actor, a, b, body);
+    const context = () => ({
+      repo: repo(),
+      actor,
+      timeZone: settings.timeZone,
+      audit: (action: string, entity: string, id: string, before: unknown, after: unknown) =>
+        audit(actor, action, entity, id, before, after),
+    });
+    if (resource === 'report-data' && req.method === 'GET') return json(await reportData(context()));
     if (Object.hasOwn(RESOURCES, resource)) {
-      const context = {
-        repo: repo(),
-        actor,
-        timeZone: settings.timeZone,
-        audit: (action: string, entity: string, id: string, before: unknown, after: unknown) =>
-          audit(actor, action, entity, id, before, after),
-      };
-      const result = await handle(RESOURCES[resource], context, req.method, a, body, url);
+      const result = await handle(RESOURCES[resource], context(), req.method, a, body, url);
       return json(result.body, result.status);
     }
     return fail(404, 'not_found');
