@@ -100,3 +100,35 @@ describe('events and leaders', () => {
     expect(isUnplanned(event('2027-01-01T05:30:00Z'), 'America/Toronto')).toBe(true);
   });
 });
+
+describe('forecasts and rates', () => {
+  it('repeats a forecast over months in one call', async () => {
+    const { admin, campus, food } = await books();
+    const body = { campusId: campus.id, categoryId: food.id, month: '2027-11', untilMonth: '2028-02', amount: '50', note: 'private' };
+    expect((await call('POST', 'expense-forecasts', body, admin)).body.count).toBe(4);
+    const items = (await call('GET', 'expense-forecasts', undefined, admin)).body.items;
+    expect(items.map((f: any) => f.month)).toEqual(['2027-11', '2027-12', '2028-01', '2028-02']);
+    expect((await call('POST', 'expense-forecasts', { ...body, untilMonth: '2027-01' }, admin)).body.error).toBe('date_order');
+    expect((await call('POST', 'expense-forecasts', { ...body, untilMonth: '2030-01' }, admin)).body.error).toBe('range_too_long');
+  });
+
+  it('keeps report data within the reader rights', async () => {
+    const { admin, other, expense, session, food } = await books();
+    await call('POST', 'expense-records', { ...expense, note: 'secret', refundedTo: 'Ana' }, admin);
+    await call('POST', 'expense-forecasts', { campusId: other.id, categoryId: food.id, month: '2027-01', amount: '1' }, admin);
+    const data = (await call('GET', 'report-data', undefined, await session('public'))).body;
+    expect(data.campuses).toHaveLength(1);
+    expect(data.expenseForecasts).toEqual([]);
+    expect(JSON.stringify(data)).not.toMatch(/secret|Ana/);
+  });
+
+  it('validates exchange rates', async () => {
+    const { admin } = await books();
+    const rate = { month: '2027-01', fromCurrency: 'CAD', toCurrency: 'BRL', rate: '4.123456' };
+    const post = async (body: object) => (await call('POST', 'exchange-rates', body, admin)).body;
+    expect((await post(rate)).item.rate).toBe('4.123456');
+    expect((await post(rate)).error).toBe('duplicate');
+    expect((await post({ ...rate, toCurrency: 'CAD' })).error).toBe('invalid');
+    expect((await post({ ...rate, month: '2027-02', rate: '0' })).error).toBe('invalid_rate');
+  });
+});

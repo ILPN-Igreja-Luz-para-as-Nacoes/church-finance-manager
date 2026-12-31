@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { monthNames } from './format';
 
 export function ErrorText({ code }: { code: string }) {
   const { t } = useTranslation();
@@ -44,5 +45,26 @@ export function RowActions({ name, busy, onEdit, onDelete }: { name: string; bus
         {t('actions.delete')}
       </button>
     </>
+  );
+}
+
+/** Month and year as two fields: the native month picker is missing in some browsers. */
+export function MonthInput({ label, value, onChange, optional }: { label: string; value: string; onChange: (value: string) => void; optional?: boolean }) {
+  const { i18n, t } = useTranslation();
+  const [year, month] = value ? value.split('-') : ['', ''];
+  return (
+    <label>
+      {label}
+      <span className="month">
+        <select aria-label={`${label}: ${t('common.month')}`} required={!optional} value={month} onChange={(e) => onChange(e.target.value ? `${year || new Date().getFullYear()}-${e.target.value}` : '')}>
+          <option value="">—</option>
+          {monthNames(i18n.language, 'long').map((name, i) => (
+            <option key={name} value={String(i + 1).padStart(2, '0')}>{name}</option>
+          ))}
+        </select>
+        <input aria-label={`${label}: ${t('common.year')}`} type="number" min="2000" max="2099" required={!!month} disabled={!month}
+          value={year} onChange={(e) => onChange(`${e.target.value}-${month}`)} />
+      </span>
+    </label>
   );
 }

@@ -11,6 +11,9 @@ export const SCHEMA = {
   Events: ['campusId', 'ministryId', 'name', 'startDate', 'endDate'],
   IncomeRecords: ['campusId', 'categoryId', 'eventId', 'date', 'amount', 'note'],
   ExpenseRecords: ['campusId', 'categoryId', 'eventId', 'date', 'billAmount', 'refundedAmount', 'refundedTo', 'finalAmount', 'note'],
+  IncomeForecasts: ['campusId', 'categoryId', 'eventId', 'month', 'amount', 'note', 'sourceProposalId'],
+  ExpenseForecasts: ['campusId', 'categoryId', 'eventId', 'month', 'amount', 'note', 'sourceProposalId'],
+  ExchangeRates: ['month', 'fromCurrency', 'toCurrency', 'rate'],
   AuditLog: ['at', 'userId', 'action', 'entity', 'entityId', 'before', 'after'],
 } as const;
 
@@ -22,7 +25,7 @@ export type Row = Record<string, string>;
 export type Cell = string | number;
 
 /** Stored as real numbers so that the spreadsheet can still sum them. */
-export const NUMERIC = new Set(['amount', 'billAmount', 'refundedAmount', 'finalAmount']);
+export const NUMERIC = new Set(['amount', 'billAmount', 'refundedAmount', 'finalAmount', 'rate']);
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string) {

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 - 2026-12-30
+Phase 3: forecasts and reports.
+
+### Added
+- Income and expense budget forecasts per month, optionally repeated over up to 24 months.
+- Monthly exchange rates.
+- Reports: projected vs actual (with same month across years), categories with drill-down, variances, trends, events, campus comparison and reimbursements by person.
+- Year-to-date budget spent and year-end projection.
+- Currencies are shown separately, or converted on request.
+
 ## 0.2.0 - 2026-12-29
 Phase 2: ministries, categories, events and records.
 

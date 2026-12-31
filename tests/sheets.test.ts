@@ -21,8 +21,9 @@ function fakeSheets() {
     const [tab, cell] = range.split('!');
     if (method === 'GET') return { data: { values: cell === '1:1' ? tabs[tab].slice(0, 1) : tabs[tab] } };
     writes.push(query);
-    const [row] = (data as any).values;
-    if (range.endsWith(':append')) tabs[tab].push(row);
+    const rows = (data as any).values;
+    const [row] = rows;
+    if (range.endsWith(':append')) tabs[tab].push(...rows);
     else tabs[tab][Number(cell.slice(1)) - 1] = row;
     return { data: {} };
   };

@@ -4,7 +4,7 @@ import { ApiError, META, NUMERIC, SCHEMA, type Cell, type Row, type Tab } from '
 /** Raw access to a tab: a grid of strings whose first line is the header. */
 export interface Backend {
   read(tab: Tab): Promise<string[][]>;
-  append(tab: Tab, cells: Cell[]): Promise<void>;
+  append(tab: Tab, rows: Cell[][]): Promise<void>;
   /** rowNumber is 1-based, as in the spreadsheet (the header is row 1). */
   write(tab: Tab, rowNumber: number, cells: Cell[]): Promise<void>;
 }
@@ -24,8 +24,8 @@ export class MemoryBackend implements Backend {
   async read(tab: Tab) {
     return this.grid(tab).map((r) => [...r]);
   }
-  async append(tab: Tab, cells: Cell[]) {
-    this.grid(tab).push(cells.map(String));
+  async append(tab: Tab, rows: Cell[][]) {
+    this.grid(tab).push(...rows.map((cells) => cells.map(String)));
   }
   async write(tab: Tab, rowNumber: number, cells: Cell[]) {
     this.grid(tab)[rowNumber - 1] = cells.map(String);
@@ -42,6 +42,7 @@ interface Stored {
 }
 
 export class Repo {
+  private pending = new Map<Tab, Promise<string[][]>>();
   private cache = new Map<Tab, { at: number; data: Stored[]; header: string[] }>();
 
   constructor(private backend: Backend, private ttlMs = 15_000) {}
@@ -54,7 +55,13 @@ export class Repo {
   private async load(tab: Tab, fresh = false) {
     const hit = this.cache.get(tab);
     if (!fresh && hit && Date.now() - hit.at < this.ttlMs) return hit;
-    const grid = await this.backend.read(tab);
+    // Requests arriving together share one read, to spare the Sheets quota.
+    let read = fresh ? undefined : this.pending.get(tab);
+    if (!read) {
+      read = this.backend.read(tab).finally(() => this.pending.delete(tab));
+      this.pending.set(tab, read);
+    }
+    const grid = await read;
     // Columns are matched by header name, so reordering them in the sheet is harmless.
     const header = grid[0]?.length ? grid[0].map(String) : headerFor(tab);
     const missing = headerFor(tab).filter((c) => !header.includes(c));
@@ -76,22 +83,26 @@ export class Repo {
   }
 
   async insert(tab: Tab, values: Row, actorId: string): Promise<Row> {
+    return (await this.insertMany(tab, [values], actorId))[0];
+  }
+
+  /** Writes all rows in a single call. */
+  async insertMany(tab: Tab, values: Row[], actorId: string): Promise<Row[]> {
     const { header } = await this.load(tab);
     const now = new Date().toISOString();
-    const id = values.id || randomUUID();
-    const row: Row = {
-      ...values,
-      id,
+    const rows = values.map((v): Row => ({
+      ...v,
+      id: v.id || randomUUID(),
       createdAt: now,
       createdBy: actorId,
       updatedAt: now,
       updatedBy: actorId,
       version: '1',
       deletedAt: '',
-    };
-    await this.backend.append(tab, toCells(header, row));
+    }));
+    await this.backend.append(tab, rows.map((row) => toCells(header, row)));
     this.cache.delete(tab);
-    return row;
+    return rows;
   }
 
   /** Optimistic concurrency: rejects when the row changed since the caller read it. */

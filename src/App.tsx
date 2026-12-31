@@ -7,6 +7,9 @@ import { LANGUAGES } from './i18n';
 import Campuses from './pages/Campuses';
 import Categories from './pages/Categories';
 import Events from './pages/Events';
+import Forecasts from './pages/Forecasts';
+import Rates from './pages/Rates';
+import Reports from './pages/Reports';
 import Ministries from './pages/Ministries';
 import Records from './pages/Records';
 import Changelog from './pages/Changelog';
@@ -34,8 +37,11 @@ function Header() {
         {me && <NavLink to="/income">{t('nav.income')}</NavLink>}
         {me && <NavLink to="/expenses">{t('nav.expenses')}</NavLink>}
         {me && <NavLink to="/events">{t('nav.events')}</NavLink>}
+        {me && <NavLink to="/forecasts">{t('nav.forecasts')}</NavLink>}
+        {me && <NavLink to="/reports">{t('nav.reports')}</NavLink>}
         {me && canManageUsers(me) && <NavLink to="/ministries">{t('nav.ministries')}</NavLink>}
         {me && canManageUsers(me) && <NavLink to="/categories">{t('nav.categories')}</NavLink>}
+        {me && canManageUsers(me) && <NavLink to="/rates">{t('nav.rates')}</NavLink>}
         {me?.isAdmin && <NavLink to="/campuses">{t('nav.campuses')}</NavLink>}
         {me && canManageUsers(me) && <NavLink to="/users">{t('nav.users')}</NavLink>}
       </nav>
@@ -87,6 +93,9 @@ export default function App() {
               <Route path="/income" element={<Private><Records key="income" kind="income" /></Private>} />
               <Route path="/expenses" element={<Private><Records key="expense" kind="expense" /></Private>} />
               <Route path="/events" element={<Private><Events /></Private>} />
+              <Route path="/forecasts" element={<Private><Forecasts /></Private>} />
+              <Route path="/reports" element={<Private><Reports /></Private>} />
+              <Route path="/rates" element={<Private allow={canManageUsers}><Rates /></Private>} />
               <Route path="/ministries" element={<Private allow={canManageUsers}><Ministries /></Private>} />
               <Route path="/categories" element={<Private allow={canManageUsers}><Categories /></Private>} />
               <Route path="/users" element={<Private allow={canManageUsers}><Users /></Private>} />
