@@ -43,3 +43,14 @@ describe('Sheets storage', () => {
     expect(sheet.writes.every((q) => q.includes('valueInputOption=RAW'))).toBe(true);
   });
 });
+
+describe('upgrades', () => {
+  it('adds new columns at the end without moving data', async () => {
+    const sheet = fakeSheets();
+    const old = ['id', 'campusId', 'ministryId', 'name', 'startDate', 'endDate', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'version', 'deletedAt'];
+    sheet.tabs.Events = [old, ['e1', 'c', '', 'Camp', '2026-07-01', '2026-07-02', 'x', 'u', 'x', 'u', '1', '']];
+    const repo = new Repo(new SheetsBackend('sheet', sheet.request));
+    expect((await repo.list('Events'))[0]).toMatchObject({ name: 'Camp', version: '1', proposalId: '' });
+    expect(sheet.tabs.Events[0]).toEqual([...old, 'proposalId']);
+  });
+});

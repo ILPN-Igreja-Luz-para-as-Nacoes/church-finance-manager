@@ -5,9 +5,12 @@ import { MemoryBackend, Repo } from '../server/repo';
 const ORIGIN = 'https://cfm.example';
 export const secret = 'x'.repeat(32);
 export let repo: Repo;
+/** Tests move this to open or close the submission window. */
+export const clock = { now: new Date('2026-12-30T12:00:00Z') };
 let api: ReturnType<typeof createApi>;
 
 beforeEach(() => {
+  clock.now = new Date('2026-12-30T12:00:00Z');
   repo = new Repo(new MemoryBackend());
   api = createApi({
     settings: {
@@ -15,6 +18,7 @@ beforeEach(() => {
       sessionSecret: secret, bootstrapAdmin: 'boss@example.com', timeZone: 'America/Toronto',
     },
     repo: () => repo,
+    now: () => clock.now,
     // The "credential" is simply the email in tests.
     verifyGoogle: async (email) => ({ email, name: email.split('@')[0], emailVerified: true }),
   });

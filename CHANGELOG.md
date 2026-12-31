@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 - 2026-12-30
+Phase 4: budget proposals and audit.
+
+### Added
+- Submission switch per campus (Admin and Editor), off by default, to accept proposals outside October and November.
+- Budget proposals per ministry with income, expenses and new events; "Delayed" flag for November submissions.
+- Review flow: Submitted, In Review, Approved (as is), Approved with notes or Denied. Approval creates the forecasts.
+- Audit questions on expenses, with replies and closing.
+
+### Changed
+- Existing spreadsheets get the new tabs and the new Events column automatically.
+
 ## 0.3.0 - 2026-12-30
 Phase 3: forecasts and reports.
 

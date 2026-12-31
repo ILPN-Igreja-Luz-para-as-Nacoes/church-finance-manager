@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { Category, Event, MoneyRecord } from '../api';
 import { ErrorText, FormActions, RowActions, Select } from '../components';
 import { day, money, today } from '../format';
+import { api } from '../api';
+import { useApp } from '../context';
 import { campusList, deleteItem, list, saveItem, useData, usePermissions } from '../hooks';
 
 const PAGE = 100;
@@ -11,6 +13,9 @@ export default function Records({ kind }: { kind: 'income' | 'expense' }) {
   const { t, i18n } = useTranslation();
   const { canWrite } = usePermissions();
   const expense = kind === 'expense';
+  const me = useApp().me!;
+  const [asked, setAsked] = useState(false);
+  const canChallenge = (id: string) => expense && (me.isAdmin || me.roles.some((x) => x.campusId === id && x.role === 'auditor'));
   const path = `${kind}-records`;
   const { data, error, busy, run } = useData(async () => {
     const [campuses, categories, events, records] = await Promise.all([
@@ -76,6 +81,7 @@ export default function Records({ kind }: { kind: 'income' | 'expense' }) {
     <section>
       <h1>{t(`records.${kind}`)}</h1>
       <ErrorText code={error} />
+      {asked && <p className="good" role="status">{t('challenges.sent')}</p>}
       {!data && !error && <p>{t('loading')}</p>}
       {data && writable.length > 0 && !data.categories.length && <p className="muted">{t('records.needCategory')}</p>}
       {data && writable.length > 0 && data.categories.length > 0 && (
@@ -152,6 +158,16 @@ export default function Records({ kind }: { kind: 'income' | 'expense' }) {
                       <div className="muted">{t('records.bill')}: {money(Number(r.billAmount), where.currency, i18n.language)}</div>
                     )}
                   </span>
+                  {canChallenge(r.campusId) && (
+                    <button className="link" disabled={busy}
+                      onClick={async () => {
+                        const message = window.prompt(t('challenges.ask'));
+                        setAsked(false);
+                        if (message?.trim()) setAsked(await run(() => api('challenges', 'POST', { expenseRecordId: r.id, message })));
+                      }}>
+                      {t('challenges.question')}
+                    </button>
+                  )}
                   {canWrite(r.campusId) && (
                     <RowActions name={categoryName(r.categoryId)} busy={busy} onEdit={() => setForm(r)}
                       onDelete={() => run(() => deleteItem(path, r))} />
