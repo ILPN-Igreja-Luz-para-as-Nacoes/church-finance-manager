@@ -11,6 +11,7 @@ import Proposals from './pages/Proposals';
 import ProposalView from './pages/ProposalView';
 import Events from './pages/Events';
 import Forecasts from './pages/Forecasts';
+import Preview from './pages/Preview';
 import Rates from './pages/Rates';
 import Reports from './pages/Reports';
 import Ministries from './pages/Ministries';
@@ -43,6 +44,7 @@ function Header() {
         {me && <NavLink to="/forecasts">{t('nav.forecasts')}</NavLink>}
         {me && <NavLink to="/reports">{t('nav.reports')}</NavLink>}
         {me && seesProposals(me) && <NavLink to="/proposals">{t('nav.proposals')}</NavLink>}
+        {me && seesAudit(me) && <NavLink to="/budget-preview">{t('nav.preview')}</NavLink>}
         {me && seesAudit(me) && <NavLink to="/challenges">{t('nav.challenges')}</NavLink>}
         {me && canManageUsers(me) && <NavLink to="/ministries">{t('nav.ministries')}</NavLink>}
         {me && canManageUsers(me) && <NavLink to="/categories">{t('nav.categories')}</NavLink>}
@@ -102,6 +104,7 @@ export default function App() {
               <Route path="/reports" element={<Private><Reports /></Private>} />
               <Route path="/proposals" element={<Private allow={seesProposals}><Proposals /></Private>} />
               <Route path="/proposals/:id" element={<Private allow={seesProposals}><ProposalView /></Private>} />
+              <Route path="/budget-preview" element={<Private allow={seesAudit}><Preview /></Private>} />
               <Route path="/challenges" element={<Private allow={seesAudit}><Challenges /></Private>} />
               <Route path="/rates" element={<Private allow={canManageUsers}><Rates /></Private>} />
               <Route path="/ministries" element={<Private allow={canManageUsers}><Ministries /></Private>} />

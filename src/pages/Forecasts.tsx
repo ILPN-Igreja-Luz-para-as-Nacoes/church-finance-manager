@@ -80,7 +80,7 @@ function ForecastList({ kind }: { kind: Kind }) {
           <div className="filters">
             <Select label={t('common.campus')} value={filter.campusId} options={data.campuses} empty={t('common.all')}
               onChange={(v) => setFilter({ ...filter, campusId: v })} />
-            <Select label={t('common.year')} value={filter.year} options={years.map((y) => ({ id: y, name: y }))}
+            <Select ordered label={t('common.year')} value={filter.year} options={years.map((y) => ({ id: y, name: y }))}
               onChange={(v) => setFilter({ ...filter, year: v })} />
           </div>
           <p className="total">

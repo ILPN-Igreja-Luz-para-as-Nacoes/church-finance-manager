@@ -106,6 +106,19 @@ export async function listProposals(context: Context) {
   return { items };
 }
 
+/** Monthly amounts of every proposal that was not denied, for people who see the whole campus. */
+export async function budgetPreview({ repo, actor }: Context) {
+  if (!actor.isAdmin && !actor.roles.some((r) => seesAll(actor, r.campusId))) fail(403, 'forbidden');
+  const proposals = (await repo.list('Proposals')).filter((p) => p.status !== 'denied' && seesAll(actor, p.campusId));
+  const ids = new Set(proposals.map((p) => p.id));
+  return {
+    proposals: proposals.map(({ id, campusId, year, status }) => ({ id, campusId, year, status })),
+    lines: (await repo.list('ProposalLines'))
+      .filter((l) => ids.has(l.proposalId))
+      .map(({ proposalId, kind, month, amount }) => ({ proposalId, kind, month, amount })),
+  };
+}
+
 async function visibleProposal(context: Context, id: string | undefined) {
   const proposal = (await context.repo.list('Proposals')).find((p) => p.id === id);
   if (!proposal) return fail(404, 'not_found');

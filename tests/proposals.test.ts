@@ -62,6 +62,25 @@ describe('submission window', () => {
   });
 });
 
+describe('budget preview', () => {
+  it('shows proposals that were not denied to campus-wide roles only', async () => {
+    const { session, toggle, proposal } = await world();
+    await toggle(true);
+    const leader = await session('ministry');
+    const board = await session('board');
+    const first = (await call('POST', 'proposals', proposal(), leader)).body.item;
+
+    expect((await call('GET', 'budget-preview', undefined, leader)).status).toBe(403);
+    const preview = (await call('GET', 'budget-preview', undefined, board)).body;
+    expect(preview.proposals).toMatchObject([{ id: first.id, year: '2027', status: 'submitted' }]);
+    expect(preview.lines).toHaveLength(4);
+
+    await step(first.id, 'review', board);
+    await step(first.id, 'decision', board, { status: 'denied', reviewerNote: 'No' });
+    expect((await call('GET', 'budget-preview', undefined, board)).body).toEqual({ proposals: [], lines: [] });
+  });
+});
+
 describe('review', () => {
   it('creates forecasts once on approval and plans the events', async () => {
     const { admin, session, toggle, proposal } = await world();

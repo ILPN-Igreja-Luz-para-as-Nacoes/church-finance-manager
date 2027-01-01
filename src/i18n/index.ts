@@ -5,9 +5,9 @@ import fr from './fr';
 import ptBR from './pt-BR';
 
 export const LANGUAGES = [
-  ['pt-BR', 'Português (Brasil)'],
   ['en', 'English'],
   ['fr', 'Français'],
+  ['pt-BR', 'Português (Brasil)'],
 ] as const;
 
 const KEY = 'cfm.language';

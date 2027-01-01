@@ -14,13 +14,19 @@ export function Select(props: {
   empty?: string;
   required?: boolean;
   disabled?: boolean;
+  /** Keeps the given order (months, years, periods) instead of sorting by name. */
+  ordered?: boolean;
 }) {
+  const { i18n } = useTranslation();
+  const options = props.ordered
+    ? props.options
+    : [...props.options].sort((a, b) => a.name.localeCompare(b.name, i18n.language, { numeric: true }));
   return (
     <label>
       {props.label}
       <select required={props.required} disabled={props.disabled} value={props.value} onChange={(e) => props.onChange(e.target.value)}>
         {props.empty !== undefined && <option value="">{props.empty}</option>}
-        {props.options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+        {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
     </label>
   );

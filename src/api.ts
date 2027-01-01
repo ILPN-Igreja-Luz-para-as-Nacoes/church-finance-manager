@@ -143,6 +143,10 @@ export interface ProposalLine {
   amount: string;
   note: string;
 }
+export interface BudgetPreview {
+  proposals: { id: string; campusId: string; year: string; status: ProposalStatus }[];
+  lines: (Pick<ProposalLine, 'kind' | 'month' | 'amount'> & { proposalId: string })[];
+}
 export interface ProposalDetail {
   proposal: Proposal;
   lines: ProposalLine[];
