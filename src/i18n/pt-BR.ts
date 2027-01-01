@@ -53,7 +53,8 @@ const ptBR: Translation = {
   },
   proposals: {
     title: 'Propostas de orçamento', new: 'Nova proposta', list: 'Propostas enviadas', closed: 'O envio está fechado. Ele abre automaticamente em outubro e novembro.',
-    switchTitle: 'Liberação de envio', switchHint: 'Outubro e novembro estão sempre abertos. Ative para aceitar propostas em outras épocas, para este ano ou o próximo.', switchOn: 'aberto manualmente', switchOff: 'desativado',
+    balance: 'Saldo',
+    switchTitle: 'Liberação de envio', switchHint: 'Outubro e novembro estão sempre abertos. Ative para aceitar propostas em outras épocas, para o ano anterior, o atual ou o próximo.', switchOn: 'aberto manualmente', switchOff: 'desativado',
     delayed: 'Atrasada', manual: 'Aberta manualmente', newEvents: 'Novos eventos', addEvent: 'Adicionar evento', lines: 'Valores', addLine: 'Adicionar linha', kind: 'Tipo', remove: 'Remover',
     submitterNote: 'Observação do solicitante', reviewerNote: 'Observação do revisor', send: 'Enviar proposta', clear: 'Limpar rascunho', confirmClear: 'Limpar este rascunho?',
     confirmSend: 'Enviar a proposta para {{year}}? Depois disso, só as observações podem mudar.', startReview: 'Iniciar análise', reviewedBy: 'Analisada por {{name}}',

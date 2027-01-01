@@ -58,7 +58,8 @@ const en = {
   },
   proposals: {
     title: 'Budget proposals', new: 'New proposal', list: 'Submitted proposals', closed: 'Submissions are closed. They open automatically in October and November.',
-    switchTitle: 'Submission switch', switchHint: 'October and November are always open. Turn this on to accept proposals at other times, for this year or the next.', switchOn: 'open manually', switchOff: 'off',
+    balance: 'Balance',
+    switchTitle: 'Submission switch', switchHint: 'October and November are always open. Turn this on to accept proposals at other times, for the previous, current or next year.', switchOn: 'open manually', switchOff: 'off',
     delayed: 'Delayed', manual: 'Opened manually', newEvents: 'New events', addEvent: 'Add an event', lines: 'Amounts', addLine: 'Add a line', kind: 'Type', remove: 'Remove',
     submitterNote: 'Submitter note', reviewerNote: 'Reviewer note', send: 'Submit proposal', clear: 'Clear draft', confirmClear: 'Clear this draft?',
     confirmSend: 'Submit the proposal for {{year}}? Afterwards only notes can change.', startReview: 'Start review', reviewedBy: 'Reviewed by {{name}}',
@@ -67,7 +68,7 @@ const en = {
   },
   preview: {
     title: "Budget preview", hint: "Monthly view of next year from ministry budget submissions only. Denied proposals and forecasts entered by hand are left out, as is income that no ministry submitted.",
-    approvedOnly: "Approved only", included: "Proposals included: {{count}}", pending: "Not yet approved: {{count}}", net: "Net", total: "Total",
+    approvedOnly: "Approved only", included: "Proposals included: {{count}}", pending: "Not yet approved: {{count}}", net: "Balance", total: "Total",
   },
   challenges: {
     title: 'Audit questions', hint: 'Auditors open a question from the Expenses screen.', question: 'Question', ask: 'What needs clarification?', sent: 'Question sent.',

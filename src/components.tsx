@@ -1,9 +1,21 @@
 import { useTranslation } from 'react-i18next';
-import { monthNames } from './format';
+import { money, monthNames } from './format';
 
 export function ErrorText({ code }: { code: string }) {
   const { t } = useTranslation();
   return code ? <p className="error" role="alert">{t(`errors.${code}`)}</p> : null;
+}
+
+export function ProposalTotals({ income, expense, currency }: { income: number; expense: number; currency: string }) {
+  const { t, i18n } = useTranslation();
+  const balance = (Math.round(income * 100) - Math.round(expense * 100)) / 100;
+  const format = (value: number) => money(value, currency, i18n.language);
+  return (
+    <p className="total">
+      {t('reports.income')}: <strong>{format(income)}</strong> · {t('reports.expense')}: <strong className="bad">{format(expense)}</strong> ·{' '}
+      {t('proposals.balance')}: <strong className={balance < 0 ? 'bad' : undefined}>{format(balance)}</strong>
+    </p>
+  );
 }
 
 export function Select(props: {

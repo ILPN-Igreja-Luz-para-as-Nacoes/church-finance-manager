@@ -26,17 +26,18 @@ export interface WindowYear {
 
 /**
  * October and November open next year's submissions automatically (November is "delayed").
- * The manual switch opens the current and next year at any time, without the flag.
+ * The manual switch opens the previous, current and next year at any time, without the flag.
  */
 export function openYears({ year, month }: { year: number; month: number }, switchOn: boolean): WindowYear[] {
   const years: WindowYear[] = [];
   if (month === 10 || month === 11) years.push({ year: year + 1, delayed: month === 11, openedManually: false });
   if (switchOn) {
-    for (const y of [year, year + 1]) {
+    for (const y of [year - 1, year, year + 1]) {
       if (!years.some((open) => open.year === y)) years.push({ year: y, delayed: false, openedManually: true });
     }
   }
-  return years;
+  // The form preselects the last one, which must be the furthest year.
+  return years.sort((a, b) => a.year - b.year);
 }
 
 const switchRow = async ({ repo }: Context, campusId: string) =>
