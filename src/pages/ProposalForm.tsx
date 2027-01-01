@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type Category, type Event, type SubmissionCampus } from '../api';
-import { ErrorText, Select } from '../components';
-import { money, monthNames } from '../format';
+import { ErrorText, Select, ProposalTotals } from '../components';
+import { monthNames } from '../format';
 
 interface DraftEvent { key: string; name: string; startDate: string; endDate: string }
 interface DraftLine { kind: 'income' | 'expense'; categoryId: string; eventRef: string; month: number; untilMonth: number; amount: string; note: string }
@@ -133,9 +133,7 @@ export default function ProposalForm({ submission, currency, events, categories,
       <label>{t('proposals.submitterNote')}
         <textarea maxLength={1000} rows={3} value={draft.submitterNote} onChange={(e) => setDraft({ ...draft, submitterNote: e.target.value })} />
       </label>
-      <p className="total">
-        {t('reports.expense')}: <strong>{money(total('expense'), currency, i18n.language)}</strong> · {t('reports.income')}: <strong>{money(total('income'), currency, i18n.language)}</strong>
-      </p>
+      <ProposalTotals income={total('income')} expense={total('expense')} currency={currency} />
       <ErrorText code={error} />
       <div className="actions">
         <button disabled={busy}>{t('proposals.send')}</button>

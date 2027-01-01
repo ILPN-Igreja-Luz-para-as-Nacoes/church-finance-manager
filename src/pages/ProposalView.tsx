@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { sortLines } from '../budget';
 import { api, type Category, type Event, type ProposalDetail } from '../api';
-import { ErrorText } from '../components';
+import { ErrorText, ProposalTotals } from '../components';
 import { money, monthNames } from '../format';
 import { campusList, list, useData } from '../hooks';
 import { Flags } from './Proposals';
@@ -54,9 +54,7 @@ export default function ProposalView() {
         {proposal.reviewedByName && ` · ${t('proposals.reviewedBy', { name: proposal.reviewedByName })}`}
       </p>
       <ErrorText code={error} />
-      <p className="total">
-        {t('reports.expense')}: <strong className="bad">{format(total('expense'))}</strong> · {t('reports.income')}: <strong>{format(total('income'))}</strong>
-      </p>
+      <ProposalTotals income={total('income')} expense={total('expense')} currency={campus.currency} />
       <div className="scroll">
         <table>
           <thead>

@@ -32,12 +32,13 @@ const step = async (id: string, action: string, cookie: string, extra: object = 
   call('POST', `proposals/${id}/${action}`, { version: await version(id), ...extra }, cookie);
 
 describe('submission window', () => {
-  it('opens next year in October and November, and both years with the switch', () => {
+  it('opens next year in October and November, and three years with the switch', () => {
     expect(openYears({ year: 2026, month: 9 }, false)).toEqual([]);
     expect(openYears({ year: 2026, month: 10 }, false)).toEqual([{ year: 2027, delayed: false, openedManually: false }]);
     expect(openYears({ year: 2026, month: 11 }, false)[0].delayed).toBe(true);
     expect(openYears({ year: 2026, month: 12 }, false)).toEqual([]);
-    expect(openYears({ year: 2026, month: 12 }, true).map((y) => [y.year, y.openedManually])).toEqual([[2026, true], [2027, true]]);
+    expect(openYears({ year: 2026, month: 12 }, true).map((y) => [y.year, y.openedManually])).toEqual([[2025, true], [2026, true], [2027, true]]);
+    expect(openYears({ year: 2026, month: 11 }, true).map((y) => [y.year, y.openedManually])).toEqual([[2025, true], [2026, true], [2027, false]]);
   });
 
   it('is off by default and toggled by editors of the campus only', async () => {

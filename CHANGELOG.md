@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 - 2027-01-01
+
+### Added
+- Balance (income less expenses) on the proposal form and proposal screen.
+- The submission switch also accepts the previous year.
+
+### Changed
+- Ministries are sorted by campus, then name, and marked with the campus color.
+- The budget preview column "Net" is now "Balance" in English.
+
 ## 0.5.0 - 2027-01-01
 
 ### Added

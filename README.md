@@ -2,7 +2,7 @@
 
 Budget, income and expenses for each congregation. React 18 + TypeScript (Vite), Netlify Functions, Google Sheets.
 
-Version 0.5.0: sign-in, roles, users, campuses, ministries, categories, events, income and expense records, budget forecasts and proposals, exchange rates, reports, audit questions, three languages, legal screens and deployment. See [CHANGELOG.md](CHANGELOG.md).
+Version 0.6.0: sign-in, roles, users, campuses, ministries, categories, events, income and expense records, budget forecasts and proposals, exchange rates, reports, audit questions, three languages, legal screens and deployment. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Layout
 | Path | Content |
@@ -82,7 +82,7 @@ Deploy as usual. New tabs are created on the next request. Coming from 0.1.0, cr
 
 ## Budget proposals
 - October and November accept next year's proposals. November ones are marked **Delayed**.
-- The **submission switch** (Proposals screen, per campus) also accepts the current and next year at any time. These are marked **Opened manually**.
+- The **submission switch** (Proposals screen, per campus) also accepts the previous, current and next year at any time. These are marked **Opened manually**.
 - While the switch is on, Editors can submit for any ministry of the campus, and a reviewer may decide on their own proposal (recorded in the audit log). Turn it off after testing or back-entry.
 - One proposal per ministry and year, unless denied.
 - **Budget preview** shows the monthly totals of all proposals that were not denied (filter: approved only).
@@ -105,7 +105,7 @@ npx netlify-cli dev    # http://localhost:8888
 3. Add users and give them roles. Editors can then grant Public access on their campuses.
 
 ## Releasing
-Update `version` in `package.json` (`npm version 0.6.0 --no-git-tag-version`) and add an entry to `CHANGELOG.md`.
+Update `version` in `package.json` (`npm version 0.7.0 --no-git-tag-version`) and add an entry to `CHANGELOG.md`.
 
 ## Known limits
 - Google Sheets has no transactions. Two saves at the same instant can overwrite each other or create a duplicate.

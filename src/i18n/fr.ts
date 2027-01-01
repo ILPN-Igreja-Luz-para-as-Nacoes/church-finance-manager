@@ -53,7 +53,8 @@ const fr: Translation = {
   },
   proposals: {
     title: 'Propositions budgétaires', new: 'Nouvelle proposition', list: 'Propositions soumises', closed: 'Les soumissions sont fermées. Elles ouvrent automatiquement en octobre et novembre.',
-    switchTitle: 'Ouverture des soumissions', switchHint: 'Octobre et novembre sont toujours ouverts. Activez pour accepter des propositions à d’autres moments, pour cette année ou la suivante.', switchOn: 'ouvert manuellement', switchOff: 'désactivé',
+    balance: 'Solde',
+    switchTitle: 'Ouverture des soumissions', switchHint: 'Octobre et novembre sont toujours ouverts. Activez pour accepter des propositions à d’autres moments, pour l’année précédente, l’année en cours ou la suivante.', switchOn: 'ouvert manuellement', switchOff: 'désactivé',
     delayed: 'En retard', manual: 'Ouverte manuellement', newEvents: 'Nouveaux événements', addEvent: 'Ajouter un événement', lines: 'Montants', addLine: 'Ajouter une ligne', kind: 'Type', remove: 'Retirer',
     submitterNote: 'Note du demandeur', reviewerNote: 'Note du réviseur', send: 'Soumettre', clear: 'Effacer le brouillon', confirmClear: 'Effacer ce brouillon ?',
     confirmSend: 'Soumettre la proposition pour {{year}} ? Ensuite, seules les notes pourront changer.', startReview: 'Commencer l’examen', reviewedBy: 'Examinée par {{name}}',
