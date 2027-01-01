@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { sortLines } from '../budget';
 import { api, type Category, type Event, type ProposalDetail } from '../api';
 import { ErrorText } from '../components';
 import { money, monthNames } from '../format';
@@ -40,6 +41,7 @@ export default function ProposalView() {
   const format = (value: number) => money(value, campus.currency, i18n.language);
   const act = (action: string, body: object = {}) =>
     run(() => api(`proposals/${proposal.id}/${action}`, 'POST', { version: Number(proposal.version), ...body }));
+  const eventName = (eventId: string) => data.events.find((e) => e.id === eventId)?.name ?? '';
   const total = (kind: string) => lines.filter((l) => l.kind === kind).reduce((s, l) => s + Math.round(Number(l.amount) * 100), 0) / 100;
 
   return (
@@ -53,22 +55,25 @@ export default function ProposalView() {
       </p>
       <ErrorText code={error} />
       <p className="total">
-        {t('reports.expense')}: <strong>{format(total('expense'))}</strong> · {t('reports.income')}: <strong>{format(total('income'))}</strong>
+        {t('reports.expense')}: <strong className="bad">{format(total('expense'))}</strong> · {t('reports.income')}: <strong>{format(total('income'))}</strong>
       </p>
       <div className="scroll">
         <table>
           <thead>
-            <tr>{[t('common.category'), t('proposals.kind'), t('common.month'), t('common.event'), t('common.note'), t('records.amount')].map((h) => <th key={h}>{h}</th>)}</tr>
+            <tr>
+              {[t('common.month'), t('common.event'), t('proposals.kind'), t('common.category'), t('common.note')].map((h) => <th key={h} className="text">{h}</th>)}
+              <th>{t('records.amount')}</th>
+            </tr>
           </thead>
           <tbody>
-            {[...lines].sort((a, b) => a.kind.localeCompare(b.kind) || category(a.categoryId).localeCompare(category(b.categoryId)) || a.month.localeCompare(b.month)).map((l) => (
+            {sortLines(lines, eventName, category, i18n.language).map((l) => (
               <tr key={l.id}>
-                <th>{category(l.categoryId)}</th>
-                <td>{t(`reports.${l.kind}`)}</td>
-                <td>{months[Number(l.month) - 1]}</td>
-                <td>{data.events.find((e) => e.id === l.eventId)?.name}</td>
+                <th className="text">{months[Number(l.month) - 1]}</th>
+                <td className="text">{eventName(l.eventId)}</td>
+                <td className="text">{t(`reports.${l.kind}`)}</td>
+                <td className="text">{category(l.categoryId)}</td>
                 <td className="wrap">{l.note}</td>
-                <td>{format(Number(l.amount))}</td>
+                <td className={l.kind === 'expense' ? 'bad' : undefined}>{format(Number(l.amount))}</td>
               </tr>
             ))}
           </tbody>

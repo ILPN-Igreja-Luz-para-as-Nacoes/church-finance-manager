@@ -2,7 +2,7 @@ import type { Translation } from './en';
 
 const ptBR: Translation = {
   appName: 'Gestor Financeiro da Igreja',
-  nav: { proposals: 'Propostas', challenges: 'Auditoria', forecasts: 'Previsões', reports: 'Relatórios', rates: 'Câmbio', income: 'Receitas', expenses: 'Despesas', events: 'Eventos', ministries: 'Ministérios', categories: 'Categorias', dashboard: 'Painel', campuses: 'Campi', users: 'Usuários', signOut: 'Sair', home: 'Início' },
+  nav: { preview: "Prévia do orçamento", proposals: 'Propostas', challenges: 'Auditoria', forecasts: 'Previsões', reports: 'Relatórios', rates: 'Câmbio', income: 'Receitas', expenses: 'Despesas', events: 'Eventos', ministries: 'Ministérios', categories: 'Categorias', dashboard: 'Painel', campuses: 'Campi', users: 'Usuários', signOut: 'Sair', home: 'Início' },
   language: 'Idioma',
   footer: { privacy: 'Política de Privacidade', terms: 'Termos de Serviço', changelog: 'Histórico de versões', version: 'Versão' },
   home: {
@@ -59,6 +59,10 @@ const ptBR: Translation = {
     confirmSend: 'Enviar a proposta para {{year}}? Depois disso, só as observações podem mudar.', startReview: 'Iniciar análise', reviewedBy: 'Analisada por {{name}}',
     existing: 'Previsões já lançadas', existingHint: 'A aprovação soma a estas. Verifique se nada está sendo contado duas vezes.', retry: 'Criar previsões faltantes',
     status: { submitted: 'Enviada', in_review: 'Em análise', approved: 'Aprovada', approved_with_notes: 'Aprovada com ressalvas', denied: 'Negada' },
+  },
+  preview: {
+    title: "Prévia do orçamento", hint: "Visão mensal do próximo ano baseada somente nas propostas dos ministérios. Não inclui propostas negadas, previsões lançadas manualmente nem receitas que nenhum ministério informou.",
+    approvedOnly: "Somente aprovadas", included: "Propostas incluídas: {{count}}", pending: "Ainda não aprovadas: {{count}}", net: "Saldo", total: "Total",
   },
   challenges: {
     title: 'Questionamentos de auditoria', hint: 'Auditores abrem um questionamento na tela de Despesas.', question: 'Questionar', ask: 'O que precisa de esclarecimento?', sent: 'Questionamento enviado.',

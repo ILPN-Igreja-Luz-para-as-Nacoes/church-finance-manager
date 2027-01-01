@@ -254,7 +254,7 @@ function Events({ data, all, view }: Props) {
 
   return (
     <>
-      <Select label={t('common.year')} value={year} options={years.map((y) => ({ id: y, name: y }))} onChange={setYear} />
+      <Select ordered label={t('common.year')} value={year} options={years.map((y) => ({ id: y, name: y }))} onChange={setYear} />
       {!rows.length ? <p className="muted">{t('common.empty')}</p> : (
         <Table head={[t('common.event'), ...label('income'), ...label('expense'), ...label('net'), t('reports.previous')]}>
           {rows.map((r) => (
@@ -349,7 +349,7 @@ export default function Reports() {
         <Select label={t('common.campus')} value={campusId} options={data.campuses} empty={t('common.all')} onChange={setCampusId} />
         <Select label={t('campuses.currency')} value={selected} options={options} onChange={setMoney} />
         {hasPeriod && (
-          <Select label={t('reports.period')} value={preset} onChange={(v) => p.setPreset(v as Preset)}
+          <Select ordered label={t('reports.period')} value={preset} onChange={(v) => p.setPreset(v as Preset)}
             options={presets.map((id) => ({ id, name: t(`reports.presets.${id}`) }))} />
         )}
         {hasPeriod && preset === 'custom' && (
@@ -359,7 +359,7 @@ export default function Reports() {
           </>
         )}
         {hasPeriod && preset === 'sameMonth' && (
-          <Select label={t('common.month')} value={p.month} onChange={p.setMonth}
+          <Select ordered label={t('common.month')} value={p.month} onChange={p.setMonth}
             options={monthNames(i18n.language, 'long').map((name, i) => ({ id: String(i + 1).padStart(2, '0'), name }))} />
         )}
       </div>

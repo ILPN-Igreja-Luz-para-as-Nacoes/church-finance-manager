@@ -1,7 +1,7 @@
 import type { Actor, Assignment } from './access';
 import { listChallenges, openChallenge, updateChallenge } from './challenges';
 import { handle, reportData, RESOURCES } from './finance';
-import { act, listProposals, proposalDetail, setSwitch, submissionState, submit } from './proposals';
+import { act, budgetPreview, listProposals, proposalDetail, setSwitch, submissionState, submit } from './proposals';
 import type { Repo } from './repo';
 import { cookie, createToken, MAX_AGE, readToken } from './session';
 import { ApiError, ROLES, type Role, type Row, type Tab } from './types';
@@ -319,6 +319,7 @@ export function createApi({ settings, repo, verifyGoogle, now = () => new Date()
         audit(actor, action, entity, id, before, after),
     });
     if (resource === 'report-data' && req.method === 'GET') return json(await reportData(context()));
+    if (resource === 'budget-preview' && req.method === 'GET') return json(await budgetPreview(context()));
     if (resource === 'submission') {
       if (req.method === 'GET' && !a) return json(await submissionState(context(), now()));
       if (req.method === 'PUT' && a) return json(await setSwitch(context(), a, body.open));

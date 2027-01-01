@@ -2,7 +2,7 @@ import type { Translation } from './en';
 
 const fr: Translation = {
   appName: 'Gestion financière de l’Église',
-  nav: { proposals: 'Propositions', challenges: 'Audit', forecasts: 'Prévisions', reports: 'Rapports', rates: 'Taux de change', income: 'Revenus', expenses: 'Dépenses', events: 'Événements', ministries: 'Ministères', categories: 'Catégories', dashboard: 'Tableau de bord', campuses: 'Campus', users: 'Utilisateurs', signOut: 'Se déconnecter', home: 'Accueil' },
+  nav: { preview: "Aperçu du budget", proposals: 'Propositions', challenges: 'Audit', forecasts: 'Prévisions', reports: 'Rapports', rates: 'Taux de change', income: 'Revenus', expenses: 'Dépenses', events: 'Événements', ministries: 'Ministères', categories: 'Catégories', dashboard: 'Tableau de bord', campuses: 'Campus', users: 'Utilisateurs', signOut: 'Se déconnecter', home: 'Accueil' },
   language: 'Langue',
   footer: { privacy: 'Politique de confidentialité', terms: 'Conditions d’utilisation', changelog: 'Journal des versions', version: 'Version' },
   home: {
@@ -59,6 +59,10 @@ const fr: Translation = {
     confirmSend: 'Soumettre la proposition pour {{year}} ? Ensuite, seules les notes pourront changer.', startReview: 'Commencer l’examen', reviewedBy: 'Examinée par {{name}}',
     existing: 'Prévisions déjà saisies', existingHint: 'L’approbation s’ajoute à celles-ci. Vérifiez que rien n’est compté deux fois.', retry: 'Créer les prévisions manquantes',
     status: { submitted: 'Soumise', in_review: 'En examen', approved: 'Approuvée (telle quelle)', approved_with_notes: 'Approuvée avec notes', denied: 'Refusée' },
+  },
+  preview: {
+    title: "Aperçu du budget", hint: "Vue mensuelle de l’année à venir, établie uniquement à partir des propositions des ministères. Sans les propositions refusées, les prévisions saisies à la main ni les revenus qu’aucun ministère n’a soumis.",
+    approvedOnly: "Approuvées seulement", included: "Propositions incluses : {{count}}", pending: "Pas encore approuvées : {{count}}", net: "Solde", total: "Total",
   },
   challenges: {
     title: 'Questions d’audit', hint: 'Les auditeurs ouvrent une question à partir de l’écran des dépenses.', question: 'Questionner', ask: 'Qu’est-ce qui doit être clarifié ?', sent: 'Question envoyée.',

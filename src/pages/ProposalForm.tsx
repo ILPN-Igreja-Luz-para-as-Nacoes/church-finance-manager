@@ -83,7 +83,7 @@ export default function ProposalForm({ submission, currency, events, categories,
   return (
     <form onSubmit={send} className="panel">
       <Select label={t('common.ministry')} value={ministryId} options={submission.ministries} onChange={(v) => setDraft({ ...draft, ministryId: v })} />
-      <Select label={t('common.year')} value={String(year.year)} options={submission.years.map((y) => ({ id: String(y.year), name: String(y.year) }))}
+      <Select ordered label={t('common.year')} value={String(year.year)} options={submission.years.map((y) => ({ id: String(y.year), name: String(y.year) }))}
         onChange={(v) => setDraft({ ...draft, year: Number(v) })} />
       {year.delayed && <p><span className="status late">{t('proposals.delayed')}</span></p>}
 
@@ -113,9 +113,9 @@ export default function ProposalForm({ submission, currency, events, categories,
             options={(['expense', 'income'] as const).map((id) => ({ id, name: t(`reports.${id}`) }))} />
           <Select label={t('common.category')} value={line.categoryId} options={categories[line.kind]} empty="—" required onChange={(v) => setLine(i, { categoryId: v })} />
           <Select label={t('common.event')} value={line.eventRef} options={eventOptions} empty={t('records.noEvent')} onChange={(v) => setLine(i, { eventRef: v })} />
-          <Select label={t('common.month')} value={String(line.month)} options={months}
+          <Select ordered label={t('common.month')} value={String(line.month)} options={months}
             onChange={(v) => setLine(i, { month: Number(v), untilMonth: Math.max(line.untilMonth, Number(v)) })} />
-          <Select label={t('forecasts.until')} value={String(Math.max(line.untilMonth, line.month))} options={months.slice(line.month - 1)}
+          <Select ordered label={t('forecasts.until')} value={String(Math.max(line.untilMonth, line.month))} options={months.slice(line.month - 1)}
             onChange={(v) => setLine(i, { untilMonth: Number(v) })} />
           <label>{t('records.amount')}
             <input type="number" inputMode="decimal" min="0.01" step="0.01" required value={line.amount} onChange={(e) => setLine(i, { amount: e.target.value })} />

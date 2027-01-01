@@ -53,9 +53,11 @@ table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-n
 th, td { padding: .35rem .6rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 th:first-child { text-align: left; }
 tbody th { font-weight: 500; }
+tfoot th, tfoot td { font-weight: 700; }
 tr.child th { padding-left: 2rem; font-weight: 400; }
 .good { color: #047857; }
 .bad { color: #b91c1c; }
+th.text, td.text { text-align: left; }
 .narrow { max-width: 12rem; }
 .big { display: block; font-size: 1.4rem; }
 .chart { margin: 0 0 .75rem; background: #fff; border: 1px solid var(--line); border-radius: .5rem; padding: .5rem; }

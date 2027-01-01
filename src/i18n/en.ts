@@ -1,6 +1,6 @@
 const en = {
   appName: 'Church Finance Manager',
-  nav: { proposals: 'Proposals', challenges: 'Audit', forecasts: 'Forecasts', reports: 'Reports', rates: 'Exchange rates', income: 'Income', expenses: 'Expenses', events: 'Events', ministries: 'Ministries', categories: 'Categories', dashboard: 'Dashboard', campuses: 'Campuses', users: 'Users', signOut: 'Sign out', home: 'Home' },
+  nav: { preview: "Budget preview", proposals: 'Proposals', challenges: 'Audit', forecasts: 'Forecasts', reports: 'Reports', rates: 'Exchange rates', income: 'Income', expenses: 'Expenses', events: 'Events', ministries: 'Ministries', categories: 'Categories', dashboard: 'Dashboard', campuses: 'Campuses', users: 'Users', signOut: 'Sign out', home: 'Home' },
   language: 'Language',
   footer: { privacy: 'Privacy Policy', terms: 'Terms of Service', changelog: 'Changelog', version: 'Version' },
   home: {
@@ -64,6 +64,10 @@ const en = {
     confirmSend: 'Submit the proposal for {{year}}? Afterwards only notes can change.', startReview: 'Start review', reviewedBy: 'Reviewed by {{name}}',
     existing: 'Forecasts already entered', existingHint: 'Approving adds to these. Check that nothing is counted twice.', retry: 'Create missing forecasts',
     status: { submitted: 'Submitted', in_review: 'In Review', approved: 'Approved (as is)', approved_with_notes: 'Approved with notes', denied: 'Denied' },
+  },
+  preview: {
+    title: "Budget preview", hint: "Monthly view of next year from ministry budget submissions only. Denied proposals and forecasts entered by hand are left out, as is income that no ministry submitted.",
+    approvedOnly: "Approved only", included: "Proposals included: {{count}}", pending: "Not yet approved: {{count}}", net: "Net", total: "Total",
   },
   challenges: {
     title: 'Audit questions', hint: 'Auditors open a question from the Expenses screen.', question: 'Question', ask: 'What needs clarification?', sent: 'Question sent.',

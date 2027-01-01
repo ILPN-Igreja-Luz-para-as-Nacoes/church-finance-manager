@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 - 2027-01-01
+
+### Added
+- Budget preview: monthly income, expenses and net from budget submissions, for Admin, Editor, Auditor and Board Member.
+
+### Changed
+- Drop-down lists are sorted alphabetically. Months, years and report periods keep their natural order.
+- Proposal screen is sorted by month, event, income then expense; expense amounts are red.
+
 ## 0.4.0 - 2026-12-30
 Phase 4: budget proposals and audit.
 
