@@ -2,7 +2,7 @@
 
 Budget, income and expenses for each congregation. React 18 + TypeScript (Vite), Netlify Functions, Google Sheets.
 
-Version 0.7.0: sign-in, roles, users, campuses, ministries, categories, events, income and expense records, budget forecasts and proposals, exchange rates, reports, audit questions, three languages, legal screens and deployment. See [CHANGELOG.md](CHANGELOG.md).
+Version 0.7.1: sign-in, roles, users, campuses, ministries, categories, events, income and expense records, budget forecasts and proposals, exchange rates, reports, audit questions, three languages, legal screens and deployment. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Layout
 | Path | Content |
