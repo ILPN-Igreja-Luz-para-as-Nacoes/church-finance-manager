@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Event, Ministry } from '../api';
 import { ErrorText, FormActions, RowActions, Select } from '../components';
+import { byCampusThenDate } from '../events';
 import { day } from '../format';
 import { campusList, deleteItem, list, saveItem, useData, usePermissions } from '../hooks';
 
@@ -23,6 +24,7 @@ export default function Events() {
     if (await run(() => saveItem('events', { ...form, campusId }))) setForm({ ...blank, campusId });
   }
 
+  const campus = (id: string) => data?.campuses.find((c) => c.id === id);
   const owner = (e: Event) => data!.ministries.find((m) => m.id === e.ministryId)?.name ?? t('events.churchWide');
 
   return (
@@ -54,13 +56,13 @@ export default function Events() {
       {!data && !error && <p>{t('loading')}</p>}
       {data?.events.length === 0 && <p className="muted">{t('common.empty')}</p>}
       <ul className="list">
-        {data && [...data.events].sort((a, b) => b.startDate.localeCompare(a.startDate)).map((e) => (
-          <li key={e.id}>
+        {data && byCampusThenDate(data.events, (id) => campus(id)?.shortName ?? '', i18n.language).map((e) => (
+          <li key={e.id} style={{ borderLeft: `4px solid ${campus(e.campusId)?.color}` }}>
             <span className="grow">
               <strong>{e.name}</strong> {e.unplanned && <span className="badge">{t('events.unplanned')}</span>}
               {e.pending && <span className="badge">{t(`events.${e.pending}`)}</span>}
               <div className="muted">
-                {data.campuses.find((c) => c.id === e.campusId)?.shortName} · {owner(e)} · {day(e.startDate, i18n.language)} – {day(e.endDate, i18n.language)}
+                {campus(e.campusId)?.shortName} · {owner(e)} · {day(e.startDate, i18n.language)} – {day(e.endDate, i18n.language)}
               </div>
             </span>
             {canWrite(e.campusId) && (

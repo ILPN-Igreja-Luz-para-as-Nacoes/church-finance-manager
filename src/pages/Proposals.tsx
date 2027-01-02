@@ -39,6 +39,14 @@ export default function Proposals() {
   const open = data?.submission.filter((s) => s.years.length && s.ministries.length) ?? [];
   const current = open.find((s) => s.campusId === campusId) ?? open[0];
   const campus = (id: string) => data!.campuses.find((c) => c.id === id);
+  const ministryName = (id: string) => data?.ministries.find((m) => m.id === id)?.name ?? '';
+  const byName = (a: string, b: string) => a.localeCompare(b, i18n.language, { numeric: true });
+  const sorted = [...(data?.proposals ?? [])].sort(
+    (a, b) =>
+      byName(campus(a.campusId)?.shortName ?? '', campus(b.campusId)?.shortName ?? '') ||
+      b.year.localeCompare(a.year) ||
+      byName(ministryName(a.ministryId), ministryName(b.ministryId)),
+  );
   const toggles = data?.submission.filter((s) => s.canToggle) ?? [];
 
   return (
@@ -76,13 +84,13 @@ export default function Proposals() {
           <h2>{t('proposals.list')}</h2>
           {!data.proposals.length && <p className="muted">{t('common.empty')}</p>}
           <ul className="list">
-            {[...data.proposals].sort((a, b) => b.year.localeCompare(a.year) || b.submittedAt.localeCompare(a.submittedAt)).map((p) => {
+            {sorted.map((p) => {
               const currency = campus(p.campusId)?.currency;
               return (
-                <li key={p.id}>
+                <li key={p.id} style={{ borderLeft: `4px solid ${campus(p.campusId)?.color}` }}>
                   <span className="grow">
                     <Link to={`/proposals/${p.id}`}>
-                      <strong>{data.ministries.find((m) => m.id === p.ministryId)?.name} · {p.year}</strong>
+                      <strong>{ministryName(p.ministryId)} · {p.year}</strong>
                     </Link>{' '}
                     <Flags proposal={p} />
                     <div className="muted">{campus(p.campusId)?.shortName} · {p.submittedByName}</div>

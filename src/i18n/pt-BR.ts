@@ -38,7 +38,7 @@ const ptBR: Translation = {
   common: { month: 'Mês', year: 'Ano', campus: 'Campus', ministry: 'Ministério', category: 'Categoria', event: 'Evento', date: 'Data', name: 'Nome', note: 'Observação', all: 'Todos', empty: 'Nada aqui ainda.', needCampus: 'Crie um campus primeiro.' },
   ministries: { title: 'Ministérios' },
   categories: { title: 'Categorias', income: 'Categorias de receita', expense: 'Categorias de despesa (centros de custo)', hint: 'Use um ">" para subcategoria, por exemplo "Jovens > Alimentação".' },
-  events: { proposed: 'Proposto', denied: 'Não aprovado', title: 'Eventos', start: 'Data de início', end: 'Data de término', churchWide: 'Toda a igreja', unplanned: 'Não planejado' },
+  events: { approved: 'Aprovado', proposed: 'Proposto', denied: 'Não aprovado', title: 'Eventos', start: 'Data de início', end: 'Data de término', churchWide: 'Toda a igreja', unplanned: 'Não planejado' },
   records: { income: 'Receitas', expense: 'Despesas', amount: 'Valor', bill: 'Valor da conta', refunded: 'Valor reembolsado', refundedTo: 'Reembolsado a', final: 'Valor final', noEvent: 'Sem evento', from: 'De', to: 'Até', total: 'Registros: {{count}} · Total:', more: 'Mostrar mais', needCategory: 'Crie uma categoria primeiro.' },
   forecasts: { title: 'Previsões de orçamento', until: 'Repetir até (opcional)' },
   rates: { title: 'Taxas de câmbio', hint: 'Usadas somente quando um relatório converte moedas. Um mês sem taxa usa a anterior mais recente.', from: 'Moeda de origem', to: 'Moeda de destino', rate: 'Taxa' },

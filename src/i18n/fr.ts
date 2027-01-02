@@ -38,7 +38,7 @@ const fr: Translation = {
   common: { month: 'Mois', year: 'Année', campus: 'Campus', ministry: 'Ministère', category: 'Catégorie', event: 'Événement', date: 'Date', name: 'Nom', note: 'Note', all: 'Tous', empty: 'Rien pour le moment.', needCampus: 'Créez d’abord un campus.' },
   ministries: { title: 'Ministères' },
   categories: { title: 'Catégories', income: 'Catégories de revenus', expense: 'Catégories de dépenses (centres de coûts)', hint: 'Utilisez un « > » pour une sous-catégorie, par exemple « Jeunesse > Repas ».' },
-  events: { proposed: 'Proposé', denied: 'Non approuvé', title: 'Événements', start: 'Date de début', end: 'Date de fin', churchWide: 'Toute l’église', unplanned: 'Non prévu' },
+  events: { approved: 'Approuvé', proposed: 'Proposé', denied: 'Non approuvé', title: 'Événements', start: 'Date de début', end: 'Date de fin', churchWide: 'Toute l’église', unplanned: 'Non prévu' },
   records: { income: 'Revenus', expense: 'Dépenses', amount: 'Montant', bill: 'Montant de la facture', refunded: 'Montant remboursé', refundedTo: 'Remboursé à', final: 'Montant final', noEvent: 'Aucun événement', from: 'Du', to: 'Au', total: 'Écritures : {{count}} · Total :', more: 'Afficher plus', needCategory: 'Créez d’abord une catégorie.' },
   forecasts: { title: 'Prévisions budgétaires', until: 'Répéter jusqu’à (facultatif)' },
   rates: { title: 'Taux de change', hint: 'Utilisés seulement quand un rapport convertit les devises. Un mois sans taux reprend le plus récent avant lui.', from: 'Devise source', to: 'Devise cible', rate: 'Taux' },

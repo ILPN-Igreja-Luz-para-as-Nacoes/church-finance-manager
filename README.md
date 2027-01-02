@@ -2,7 +2,7 @@
 
 Budget, income and expenses for each congregation. React 18 + TypeScript (Vite), Netlify Functions, Google Sheets.
 
-Version 0.6.0: sign-in, roles, users, campuses, ministries, categories, events, income and expense records, budget forecasts and proposals, exchange rates, reports, audit questions, three languages, legal screens and deployment. See [CHANGELOG.md](CHANGELOG.md).
+Version 0.7.0: sign-in, roles, users, campuses, ministries, categories, events, income and expense records, budget forecasts and proposals, exchange rates, reports, audit questions, three languages, legal screens and deployment. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Layout
 | Path | Content |
@@ -105,7 +105,7 @@ npx netlify-cli dev    # http://localhost:8888
 3. Add users and give them roles. Editors can then grant Public access on their campuses.
 
 ## Releasing
-Update `version` in `package.json` (`npm version 0.7.0 --no-git-tag-version`) and add an entry to `CHANGELOG.md`.
+Update `version` in `package.json` (`npm version 0.8.0 --no-git-tag-version`) and add an entry to `CHANGELOG.md`.
 
 ## Known limits
 - Google Sheets has no transactions. Two saves at the same instant can overwrite each other or create a duplicate.

@@ -1,13 +1,33 @@
-import { headerFor, type Backend } from './repo';
+import { APPEND_ONLY, headerFor, type Backend } from './repo';
 import { SCHEMA, type Cell, type Tab } from './types';
 
 export type Request = (options: { url: string; method?: 'GET' | 'POST' | 'PUT'; data?: unknown }) => Promise<{ data: any }>;
+
+/** Waits between attempts when Google answers "too many requests". Kept short: functions time out. */
+const RETRY_MS = [1000, 2000, 4000];
+
+const statusOf = (error: any): number | undefined => error?.response?.status ?? error?.status;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export class SheetsBackend implements Backend {
   private ready: Promise<void> | null = null;
   private base: string;
 
-  constructor(spreadsheetId: string, private request: Request) {
+  private request: Request;
+
+  constructor(spreadsheetId: string, send: Request, wait = sleep) {
+    // A 429 means Google did nothing, so sending the same request again is safe, writes included.
+    this.request = async (options) => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await send(options);
+        } catch (error) {
+          if (statusOf(error) !== 429 || attempt >= RETRY_MS.length) throw error;
+          await wait(RETRY_MS[attempt] + Math.random() * 250);
+        }
+      }
+    };
     this.base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}`;
   }
 
@@ -50,6 +70,32 @@ export class SheetsBackend implements Backend {
       method: 'PUT',
       data: { values: [cells] },
     });
+  }
+
+  private async batch() {
+    const tabs = Object.keys(SCHEMA) as Tab[];
+    const ranges = tabs.map((tab) => `ranges=${APPEND_ONLY.has(tab) ? `${tab}!1:1` : tab}`).join('&');
+    const { data } = await this.request({ url: `${this.base}/values:batchGet?${ranges}&valueRenderOption=UNFORMATTED_VALUE` });
+    return Object.fromEntries(tabs.map((tab, i) => [tab, (data.valueRanges?.[i]?.values ?? []) as string[][]])) as Record<Tab, string[][]>;
+  }
+
+  /** A spreadsheet that is already set up costs a single request, even on a cold start. */
+  async readAll() {
+    if (!this.ready) {
+      try {
+        const grids = await this.batch();
+        const complete = (Object.keys(SCHEMA) as Tab[]).every((tab) => headerFor(tab).every((c) => grids[tab][0]?.includes(c)));
+        if (complete) {
+          this.ready = Promise.resolve();
+          return grids;
+        }
+      } catch (error) {
+        // 400 means that a tab does not exist yet.
+        if (statusOf(error) !== 400) throw error;
+      }
+    }
+    await this.ensure();
+    return this.batch();
   }
 
   async read(tab: Tab) {
