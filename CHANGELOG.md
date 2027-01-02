@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 - 2027-01-02
+
+### Fixed
+- "Google Sheets is busy": all tabs are now read with one request, and a busy answer is retried for a few seconds.
+
+### Changed
+- Event drop-downs on Income and Expenses show year, campus and status, most recent first.
+- Events are sorted by campus, date (most recent first) and name; submitted proposals by campus, year and ministry. Both are marked with the campus color.
+
 ## 0.6.0 - 2027-01-01
 
 ### Added

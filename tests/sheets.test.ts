@@ -14,8 +14,9 @@ function fakeSheets() {
       return { data: {} };
     }
     if (path.startsWith('/values:batchGet')) {
-      const names = [...path.matchAll(/ranges=(\w+)!1:1/g)].map((m) => m[1]);
-      return { data: { valueRanges: names.map((n) => ({ values: tabs[n].slice(0, 1) })) } };
+      const ranges = [...path.matchAll(/ranges=(\w+)(!1:1)?/g)];
+      if (ranges.some((m) => !tabs[m[1]])) throw Object.assign(new Error('bad range'), { response: { status: 400 } });
+      return { data: { valueRanges: ranges.map((m) => ({ values: (m[2] ? tabs[m[1]].slice(0, 1) : tabs[m[1]]).map((r) => [...r]) })) } };
     }
     const [, range, query = ''] = path.match(/^\/values\/([^?]+)\??(.*)$/)!;
     const [tab, cell] = range.split('!');
@@ -41,6 +42,39 @@ describe('Sheets storage', () => {
     expect(await repo.list('Campuses')).toEqual([]);
     expect(sheet.tabs.Sheet1).toEqual([['keep me']]);
     expect(sheet.writes.every((q) => q.includes('valueInputOption=RAW'))).toBe(true);
+  });
+});
+
+describe('Sheets quota', () => {
+  it('reads all tabs with one request, even on a cold start', async () => {
+    const sheet = fakeSheets();
+    await new Repo(new SheetsBackend('sheet', sheet.request)).list('Users');
+    let reads = 0;
+    const counted: Request = (options) => {
+      if ((options.method ?? 'GET') === 'GET') reads++;
+      return sheet.request(options);
+    };
+    const repo = new Repo(new SheetsBackend('sheet', counted));
+    await Promise.all([repo.list('Users'), repo.list('Events'), repo.list('Campuses')]);
+    await repo.list('Proposals');
+    expect(reads).toBe(1);
+  });
+
+  it('waits and tries again when Google is busy, then gives up', async () => {
+    const sheet = fakeSheets();
+    const waits: number[] = [];
+    let failures = 2;
+    const busy: Request = async (options) => {
+      if (failures-- > 0) throw Object.assign(new Error('busy'), { response: { status: 429 } });
+      return sheet.request(options);
+    };
+    const wait = async (ms: number) => void waits.push(ms);
+    expect(await new Repo(new SheetsBackend('sheet', busy, wait)).list('Users')).toEqual([]);
+    expect(waits).toHaveLength(2);
+
+    failures = 99;
+    await expect(new Repo(new SheetsBackend('sheet', busy, wait)).list('Users')).rejects.toThrow('busy');
+    expect(waits).toHaveLength(5);
   });
 });
 

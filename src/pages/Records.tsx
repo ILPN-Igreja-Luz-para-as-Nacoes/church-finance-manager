@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Category, Event, MoneyRecord } from '../api';
 import { ErrorText, FormActions, RowActions, Select } from '../components';
+import { eventStatus, mostRecentFirst } from '../events';
 import { day, money, today } from '../format';
 import { api } from '../api';
 import { useApp } from '../context';
@@ -70,6 +71,12 @@ export default function Records({ kind }: { kind: 'income' | 'expense' }) {
       inCategory(categoryName(r.categoryId)))
     .sort((a, b) => b.date.localeCompare(a.date));
 
+  const eventOptions = (events: Event[]) =>
+    mostRecentFirst(events, i18n.language).map((e) => ({
+      id: e.id,
+      name: [e.name, e.startDate.slice(0, 4), campus(e.campusId)?.shortName, t(`events.${eventStatus(e)}`)].join(' · '),
+    }));
+
   // Totals are added in cents and never mix currencies.
   const totals = new Map<string, number>();
   for (const r of shown) {
@@ -110,8 +117,8 @@ export default function Records({ kind }: { kind: 'income' | 'expense' }) {
           ) : (
             input('amount', t('records.amount'), true)
           )}
-          <Select label={t('common.event')} value={form.eventId} empty={t('records.noEvent')}
-            options={data.events.filter((e) => e.campusId === campusId)} onChange={(v) => setForm({ ...form, eventId: v })} />
+          <Select ordered label={t('common.event')} value={form.eventId} empty={t('records.noEvent')}
+            options={eventOptions(data.events.filter((e) => e.campusId === campusId))} onChange={(v) => setForm({ ...form, eventId: v })} />
           <label>
             {t('common.note')}
             <textarea maxLength={500} rows={2} value={form.note ?? ''} onChange={(e) => setForm({ ...form, note: e.target.value })} />
@@ -126,7 +133,7 @@ export default function Records({ kind }: { kind: 'income' | 'expense' }) {
               onChange={(v) => setFilter({ ...filter, campusId: v })} />
             <Select label={t('common.category')} value={filter.category} options={categoryOptions} empty={t('common.all')}
               onChange={(v) => setFilter({ ...filter, category: v })} />
-            <Select label={t('common.event')} value={filter.eventId} options={data.events} empty={t('common.all')}
+            <Select ordered label={t('common.event')} value={filter.eventId} options={eventOptions(data.events)} empty={t('common.all')}
               onChange={(v) => setFilter({ ...filter, eventId: v })} />
             {(['from', 'to'] as const).map((key) => (
               <label key={key}>

@@ -43,7 +43,7 @@ const en = {
   common: { month: 'Month', year: 'Year', campus: 'Campus', ministry: 'Ministry', category: 'Category', event: 'Event', date: 'Date', name: 'Name', note: 'Note', all: 'All', empty: 'Nothing here yet.', needCampus: 'Create a campus first.' },
   ministries: { title: 'Ministries' },
   categories: { title: 'Categories', income: 'Income categories', expense: 'Expense categories (cost centers)', hint: 'Use one ">" for a sub-category, for example "Youth > Food".' },
-  events: { proposed: 'Proposed', denied: 'Not approved', title: 'Events', start: 'Start date', end: 'End date', churchWide: 'Church-wide', unplanned: 'Unplanned' },
+  events: { approved: 'Approved', proposed: 'Proposed', denied: 'Not approved', title: 'Events', start: 'Start date', end: 'End date', churchWide: 'Church-wide', unplanned: 'Unplanned' },
   records: { income: 'Income', expense: 'Expenses', amount: 'Amount', bill: 'Bill amount', refunded: 'Refunded amount', refundedTo: 'Refunded to', final: 'Final amount', noEvent: 'No event', from: 'From', to: 'To', total: 'Records: {{count}} · Total:', more: 'Show more', needCategory: 'Create a category first.' },
   forecasts: { title: 'Budget forecasts', until: 'Repeat until (optional)' },
   rates: { title: 'Exchange rates', hint: 'Used only when a report converts currencies. A month without a rate uses the latest earlier one.', from: 'From currency', to: 'To currency', rate: 'Rate' },
