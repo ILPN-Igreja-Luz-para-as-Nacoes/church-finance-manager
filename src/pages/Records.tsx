@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Category, Event, MoneyRecord } from '../api';
+import type { Category, Event, Ministry, MoneyRecord } from '../api';
 import { ErrorText, FormActions, RowActions, Select } from '../components';
 import { eventStatus, mostRecentFirst } from '../events';
 import { day, money, today } from '../format';
@@ -19,14 +19,15 @@ export default function Records({ kind }: { kind: 'income' | 'expense' }) {
   const canChallenge = (id: string) => expense && (me.isAdmin || me.roles.some((x) => x.campusId === id && x.role === 'auditor'));
   const path = `${kind}-records`;
   const { data, error, busy, run } = useData(async () => {
-    const [campuses, categories, events, records] = await Promise.all([
+    const [campuses, categories, events, records, ministries] = await Promise.all([
       campusList(),
       list<Category>(`${kind}-categories`),
       list<Event>('events'),
       list<MoneyRecord>(path),
+      list<Ministry>('ministries'),
     ]);
     categories.sort((a, b) => a.name.localeCompare(b.name));
-    return { campuses, categories, events, records };
+    return { campuses, categories, events, records, ministries };
   });
 
   const blank = (): MoneyRecord => ({ id: '', version: '0', campusId: '', categoryId: '', eventId: '', date: today(), note: '' });
@@ -74,7 +75,13 @@ export default function Records({ kind }: { kind: 'income' | 'expense' }) {
   const eventOptions = (events: Event[]) =>
     mostRecentFirst(events, i18n.language).map((e) => ({
       id: e.id,
-      name: [e.name, e.startDate.slice(0, 4), campus(e.campusId)?.shortName, t(`events.${eventStatus(e)}`)].join(' · '),
+      name: [
+        e.name,
+        e.startDate.slice(0, 4),
+        campus(e.campusId)?.shortName,
+        data!.ministries.find((m) => m.id === e.ministryId)?.name ?? t('events.churchWide'),
+        t(`events.${eventStatus(e)}`),
+      ].join(' · '),
     }));
 
   // Totals are added in cents and never mix currencies.

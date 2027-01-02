@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 - 2027-01-02
+
+### Changed
+- Event drop-downs on Income and Expenses also show the ministry, or "Church-wide".
+
 ## 0.7.0 - 2027-01-02
 
 ### Fixed
